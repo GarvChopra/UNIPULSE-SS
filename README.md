@@ -1,129 +1,61 @@
-# UniPulse — Societal Innovation Collaboration Portal
+# UniPulse
 
-Smart India Hackathon 2026, problem statement **SIH26043**, Government of Jharkhand,
-theme **Smart Education**. Repository: `shoyo-shashwat/SIH`.
+**Societal Innovation Collaboration Portal** — Smart India Hackathon 2026, problem statement
+**SIH26043**, Government of Jharkhand, theme *Smart Education*.
 
-> Digital platform to crowdsource societal challenges and facilitate collaborative
-> problem solving through universities and industry partnerships.
+> A digital platform that crowdsources societal challenges and turns them into collaborative
+> student projects, through universities and industry partnerships.
 
-The product is **UniPulse**. "AreaPulse" was the earlier working name and appears throughout
-the source briefs — treat it as historical there. AreaPulse remains the correct name for the
-prior codebase listed below; that reference is not renamed.
+## The idea
 
-## Read this first
+A citizen notices a real problem in their area and reports it in plain language. UniPulse
+structures that report, removes duplicates, and works out which university department is
+actually equipped to solve it — then routes it there with a confidence score and a written
+reason for the match.
 
-This is a **fresh repository**. It is not a fork. Two prior codebases were audited on
-2026-08-30 to decide what gets reused; that audit is the starting point for all work here.
+From there it becomes student work: a multidisciplinary team forms, a faculty mentor is
+assigned, and the project is tracked through proposal, prototype, testing and pilot to a
+measured outcome.
 
-**Research is local-only and is not pushed.** `docs/research/`, `docs/*.docx` and
-`docs/build-ledger.html` are gitignored — only code goes to the remote. The paths below are
-on disk, not in the repository.
+The theme is Smart Education, so the deliverable is **student learning**, not civic repair.
+The point is not that the problem gets fixed — it is that the problem reaches the right
+student team with the right mentor, and their work is followed all the way to an outcome.
 
-- `docs/research/2026-08-30-nevo-areapulse-sih26043-fit.md` — full component-level audit
-  of both prior repos against the seven components the problem statement asks for.
-- `docs/research/2026-08-30-mvp-scope.md` — MVP feature scope, merged from the six source
-  briefs. Settles what to build; the audit settles what to reuse.
-- `docs/build-ledger.html` — the audit as a reviewable brief
-  (published at https://claude.ai/code/artifact/baa865c0-9fb5-4015-bca3-7a1ad0f4330a).
+```
+citizen report → structured challenge → matched university → student team + mentor
+    → project → prototype → pilot → measured outcome
+```
 
-## Prior codebases (reference only — do not fork)
+## Status
 
-| Repo | Commit | What it is |
-|---|---|---|
-| [NEVO](https://github.com/shoyo-shashwat/NEVO/tree/nevo) | `2a72e25` (branch `nevo`) | "BRICS People First". Flask 3.1 + SQLAlchemy 2 + PostGIS + pgvector. Citizen complaints semantically clustered into collective demand, then government decisions → projects → outcomes. |
-| [AreaPulse](https://github.com/shoyo-shashwat/Areapulse-new) | `c399d90` (branch `main`) | Flask 3.0, no ORM, triple-fallback store. Civic issue reporting with AR/WhatsApp/map intake and a seven-stage AI integrity pipeline. |
+**Pre-implementation.** Two prior codebases have been audited to decide what gets reused, and
+the feature scope has been settled from the source briefs. No application code has been
+written yet.
 
-Clone them locally when lifting code. Neither is a dependency of this project.
+## Planned stack
 
-## Settled architecture decisions
+- Python 3.12, Flask
+- PostgreSQL with **PostGIS** (geographic queries for the district dashboard) and **pgvector**
+  (the routing engine's similarity search)
+- SQLAlchemy 2.x with Alembic migrations
 
-These follow from the audit. Do not re-litigate them without new information.
+## Repository layout
 
-1. **Postgres + SQLAlchemy + Alembic**, taken from NEVO's model. AreaPulse's
-   triple-fallback store hand-codes every read path three times with no migrations;
-   this data model has ~12 interlinked entities and needs an ORM.
-2. **PostGIS and pgvector from day one.** Geographic queries serve the district
-   dashboard; the vector column is the routing engine. Retrofitting either is expensive.
-3. **AreaPulse's layering, NEVO's schema.** Repository pattern, dependency injection
-   and infrastructure-free domain dataclasses from AreaPulse; aggregate roots and
-   invariants from NEVO.
-4. **Real authentication replaces demo actors.** NEVO's ten seeded session identities
-   cannot represent a registered university. AreaPulse's JWT/bcrypt/OAuth stack is the
-   base, extended with an organisation entity.
-5. **One routing engine, two consumers.** University matching and industry matching are
-   the same cosine-similarity problem over different capability profiles. Build it once.
+| Path | Contents |
+|---|---|
+| `CLAUDE.md` | Architecture decisions, invariants and working conventions |
+| `docs/` | Research, audits and source briefs — kept local, not committed |
 
-## Invariants
+Research documents are deliberately gitignored. Only code is pushed.
 
-These are correctness rules, not style preferences. The first five were load-bearing in
-NEVO and remain so here; the last comes from the source briefs.
+## Prior codebases
 
-- **A human decision's reason is human-authored.** AI may simplify recorded reasoning for
-  display; it must never originate it. Applies to a university accepting or declining a
-  routed challenge, and to any government decision.
-- **Derived counts are never stored columns.** Contributor and report counts are computed
-  by query so one person filing ten submissions still counts as one contributor.
-- **Outcomes are never auto-verified.** An outcome defaults to "awaiting data" and stays
-  there until real evidence arrives. A completed project with an unresolved outcome is
-  correct, not a bug.
-- **Raw citizen input is write-once.** Clarification rounds update structured fields; they
-  never overwrite what the person originally said.
-- **No cluster or assignment is created silently.** Either a high-confidence suggestion the
-  user confirms, or an explicit user action.
-- **Industry attaches to a project, never to a student.** Every industry relationship is
-  mediated by the institution. A partner's edge terminates at a university project; the
-  collaboration request originates from the university side; industry mentors are approved
-  project mentors granted through the university's workflow, not a parallel channel. No
-  industry-visible view may enumerate students outside a project that partner is attached
-  to. The briefs are explicit that the goal is a structured institutional pathway, "not to
-  give companies a directory of student contacts." A "browse students by skill" surface for
-  partners violates this even though it looks helpful.
+Neither is a dependency, and this repository is not a fork of either. Both were audited on
+2026-08-30 and are referenced only when lifting specific components.
 
-## The USP
+| Repo | What it is |
+|---|---|
+| [NEVO](https://github.com/shoyo-shashwat/NEVO/tree/nevo) | Flask + PostGIS + pgvector. Citizen complaints semantically clustered into collective demand, tracked through to outcomes. |
+| [AreaPulse](https://github.com/shoyo-shashwat/Areapulse-new) | Flask civic issue reporting with AR/WhatsApp/map intake and an AI integrity pipeline. |
 
-The problem statement sits under **Smart Education** — the deliverable is *student
-learning*, not civic repair. The demo's climax is therefore not "problem gets solved" but
-"problem reaches the right student team with the right mentor, and their work is tracked
-to an outcome."
-
-Two things get polish; everything else is competent and plain:
-
-1. **The routing engine.** A citizen's plain-language problem (including Hindi/Hinglish)
-   is embedded and matched against real university department capability profiles, landing
-   with a confidence score and a stated reason. Two-thirds of this already exists in NEVO's
-   `demand_matching.py` — re-pointed from clustering duplicates to matching institutions.
-2. **Team formation.** Multidisciplinary student teams, faculty mentor assignment,
-   per-team workspace. This is the learning-outcome surface of the whole product.
-
-## Build split at a glance
-
-Citizen intake is roughly 80% covered by prior code. The university module — the actual
-point of the problem statement — is roughly 15% covered. See the ledger for the
-component-by-component breakdown.
-
-| Module | Reuse | Build |
-|---|---|---|
-| Citizen &amp; community intake | Evidence model, region tree, AI extraction, voice (NEVO); integrity pipeline, WhatsApp, auth (AreaPulse) | Organisational submitters (PRI / ULB / departments) |
-| University collaboration | Semantic routing engine, two-stage scoring, human-decision invariant (NEVO) | Institution &amp; capability profiles, discipline taxonomy, team formation, proposal object |
-| Industry partnership | Opportunity/commitment flow (AreaPulse NGO module), investment alignment states (NEVO) | Typed partnership offers, partner capability profiles |
-| Lifecycle &amp; analytics | Project/outcome lifecycle, event log (NEVO); deadline engine, dashboard aggregation, notifications (AreaPulse) | IP/patent/startup registry, metrics rollup store, threaded messaging |
-
-## Open before implementation
-
-- **USP scope conflict** — `README.md` names two polish targets (routing engine, team
-  formation); `UniPulse_Feature_Brief` names seven, and does not include team formation.
-  See §5 of `docs/research/2026-08-30-mvp-scope.md`. Unresolved; decide before building.
-- **Jharkhand seed data** — district/block/panchayat tree, and a list of Jharkhand HEIs
-  with their departments. The routing demo is only convincing against real institution names.
-- **Spam model retraining** — AreaPulse's classifiers were trained on Delhi civic-
-  infrastructure text. This platform accepts education, healthcare and agriculture
-  submissions, where that model has never been evaluated.
-- **Auth** — reuse AreaPulse's JWT/OAuth, or is there a government SSO requirement
-  (DigiLocker / MeriPehchaan)?
-
-## Conventions
-
-- Python 3.12, Flask, SQLAlchemy 2.x, Alembic. Never hand-edit schema — always a migration.
-- Secrets come from the environment. Never commit a key.
-- Services stay framework-agnostic where NEVO's already are: no Flask imports in
-  scoring, matching or assessment modules, so they stay callable and testable in isolation.
+AreaPulse was this project's earlier working name. The product is now **UniPulse**.
