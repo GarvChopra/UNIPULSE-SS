@@ -1,7 +1,9 @@
 # UniPulse — Societal Innovation Collaboration Portal
 
-Smart India Hackathon 2026, problem statement **SIH26043**, Government of Jharkhand,
-theme **Smart Education**. Repository: `shoyo-shashwat/SIH`.
+Smart India Hackathon 2026, problem statement **SIH26043**. Submitting organisation:
+**Department of Higher & Technical Education**, Government of Jharkhand.
+Category **Software**, theme **Smart Education** — all confirmed from the official listing
+on 2026-08-30. Repository: `shoyo-shashwat/SIH`.
 
 > Digital platform to crowdsource societal challenges and facilitate collaborative
 > problem solving through universities and industry partnerships.
