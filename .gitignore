@@ -33,4 +33,4 @@ Thumbs.db
 # Research and source briefs — local only, never pushed
 docs/research/
 docs/*.docx
-docs/build-ledger.html
+docs/*.html
