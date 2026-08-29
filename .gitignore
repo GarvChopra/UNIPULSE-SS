@@ -29,3 +29,8 @@ Thumbs.db
 # OneDrive sync artefacts
 *.tmp
 ~$*
+
+# Research and source briefs — local only, never pushed
+docs/research/
+docs/*.docx
+docs/build-ledger.html

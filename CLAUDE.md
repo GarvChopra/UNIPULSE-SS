@@ -1,19 +1,29 @@
-# SIH26043 — Societal Innovation Collaboration Portal
+# UniPulse — Societal Innovation Collaboration Portal
 
 Smart India Hackathon 2026, problem statement **SIH26043**, Government of Jharkhand,
-theme **Smart Education**.
+theme **Smart Education**. Repository: `shoyo-shashwat/SIH`.
 
 > Digital platform to crowdsource societal challenges and facilitate collaborative
 > problem solving through universities and industry partnerships.
+
+The product is **UniPulse**. "AreaPulse" was the earlier working name and appears throughout
+the source briefs — treat it as historical there. AreaPulse remains the correct name for the
+prior codebase listed below; that reference is not renamed.
 
 ## Read this first
 
 This is a **fresh repository**. It is not a fork. Two prior codebases were audited on
 2026-08-30 to decide what gets reused; that audit is the starting point for all work here.
 
+**Research is local-only and is not pushed.** `docs/research/`, `docs/*.docx` and
+`docs/build-ledger.html` are gitignored — only code goes to the remote. The paths below are
+on disk, not in the repository.
+
 - `docs/research/2026-08-30-nevo-areapulse-sih26043-fit.md` — full component-level audit
   of both prior repos against the seven components the problem statement asks for.
-- `docs/build-ledger.html` — the same audit as a reviewable brief
+- `docs/research/2026-08-30-mvp-scope.md` — MVP feature scope, merged from the six source
+  briefs. Settles what to build; the audit settles what to reuse.
+- `docs/build-ledger.html` — the audit as a reviewable brief
   (published at https://claude.ai/code/artifact/baa865c0-9fb5-4015-bca3-7a1ad0f4330a).
 
 ## Prior codebases (reference only — do not fork)
@@ -92,8 +102,9 @@ component-by-component breakdown.
 
 ## Open before implementation
 
-- **User's own research documents** — MVP feature scope for all three modules is not
-  written until these are read. Place them in `docs/research/`.
+- **USP scope conflict** — `CLAUDE.md` names two polish targets (routing engine, team
+  formation); `UniPulse_Feature_Brief` names seven, and does not include team formation.
+  See §5 of `docs/research/2026-08-30-mvp-scope.md`. Unresolved; decide before building.
 - **Jharkhand seed data** — district/block/panchayat tree, and a list of Jharkhand HEIs
   with their departments. The routing demo is only convincing against real institution names.
 - **Spam model retraining** — AreaPulse's classifiers were trained on Delhi civic-
