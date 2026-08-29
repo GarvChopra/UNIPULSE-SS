@@ -54,6 +54,19 @@ These follow from the audit. Do not re-litigate them without new information.
    base, extended with an organisation entity.
 5. **One routing engine, two consumers.** University matching and industry matching are
    the same cosine-similarity problem over different capability profiles. Build it once.
+6. **Domain-driven design, monolithic Flask.** Model the domain properly — bounded
+   contexts, aggregate roots, domain services that do not know about HTTP. But ship it as
+   one Flask application, not microservices. The complexity budget goes into the model,
+   not the deployment topology.
+7. **Role-based access control from the start.** Citizen, institutional submitter (PRI /
+   ULB / department), student, faculty, university admin, industry partner, government
+   officer. Roles are not a late addition — the industry invariant below is an
+   authorisation rule, and authorisation rules retrofitted are authorisation rules
+   forgotten.
+8. **Demo-first sequencing.** Between two features of equal cost, build the one a judge
+   can watch working. The UI carries a mixed audience — technical and non-technical in
+   the same room — so it must be visually easy to read, with a clear flow and stated
+   objectives on screen. Polish belongs where it is visible.
 
 ## Invariants
 
@@ -120,8 +133,11 @@ component-by-component breakdown.
 - **Spam model retraining** — AreaPulse's classifiers were trained on Delhi civic-
   infrastructure text. This platform accepts education, healthcare and agriculture
   submissions, where that model has never been evaluated.
-- **Auth** — reuse AreaPulse's JWT/OAuth, or is there a government SSO requirement
-  (DigiLocker / MeriPehchaan)?
+- **Auth** — investigated 2026-08-30. No evidence found that SIH26043 or SIH generally
+  requires government SSO (DigiLocker / MeriPehchaan). The full problem statement body
+  text has not been retrieved, so this is not settled. Default meanwhile: AreaPulse's
+  JWT/bcrypt/OAuth extended with an organisation entity. Low risk — if SSO is later
+  required it is an extra login route on the same tables, not a rebuild.
 
 ## Conventions
 
@@ -129,3 +145,49 @@ component-by-component breakdown.
 - Secrets come from the environment. Never commit a key.
 - Services stay framework-agnostic where NEVO's already are: no Flask imports in
   scoring, matching or assessment modules, so they stay callable and testable in isolation.
+- **Research is local; only code is pushed.** `docs/research/`, `docs/*.docx` and
+  `docs/*.html` are gitignored. Research material must be shared directly, not cloned.
+
+## How to work here
+
+These are working rules for anyone — human or AI — contributing to this project. They came
+from repeated correction during setup, so treat them as settled, not as suggestions.
+
+### Ask; do not infer
+
+**The source briefs are not a specification.** They are pitch and feature material. Where a
+brief is silent, ambiguous, or two briefs disagree, *ask* — do not pick a reading and build
+on it. This has already gone wrong once: an entire data-model design for offline sync was
+invented from a single sentence and written in the same voice as the quoted material.
+
+Ask before: resolving a conflict between documents, choosing a build order, designing a
+model the briefs only gesture at, or attaching numbers and estimates to anything.
+
+Do the parts that do not depend on the answer first, then batch the questions. Blocking on
+every uncertainty is as unhelpful as assuming past them.
+
+### Separate what is known from what is guessed
+
+Every document in `docs/` marks its own claims. Keep doing it:
+
+- **Verified** — quoted from a source, or measured directly from the code.
+- **Inference** — reasoning. No authority. Confirm before building on it.
+- **Unverified** — could not be confirmed from any source. Say so; do not let silence
+  read as absence of a requirement.
+
+The failure mode is not being wrong. It is being wrong *in the same voice as being right*,
+so the reader cannot tell which is which.
+
+### Write plainly, and explain new things with an analogy
+
+Short sentences. No jargon, or define it where it first appears. When introducing anything
+new — a routing engine, an invariant, a migration strategy — lead with a real-world
+comparison, then the technical detail.
+
+This applies to explanations and summaries, not to code, commit messages, or documents
+written for an external audience. Do not over-explain what the reader already knows.
+
+### Report honestly
+
+If a check fails, say so and show the output. If a step was skipped, say it was skipped. A
+half-finished task reported as done costs more than one reported as half-finished.
