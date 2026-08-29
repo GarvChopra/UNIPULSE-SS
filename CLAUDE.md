@@ -53,10 +53,10 @@ These follow from the audit. Do not re-litigate them without new information.
 5. **One routing engine, two consumers.** University matching and industry matching are
    the same cosine-similarity problem over different capability profiles. Build it once.
 
-## Invariants carried over from NEVO
+## Invariants
 
-These are correctness rules, not style preferences. They were load-bearing in the prior
-codebase and remain so here.
+These are correctness rules, not style preferences. The first five were load-bearing in
+NEVO and remain so here; the last comes from the source briefs.
 
 - **A human decision's reason is human-authored.** AI may simplify recorded reasoning for
   display; it must never originate it. Applies to a university accepting or declining a
@@ -70,6 +70,14 @@ codebase and remain so here.
   never overwrite what the person originally said.
 - **No cluster or assignment is created silently.** Either a high-confidence suggestion the
   user confirms, or an explicit user action.
+- **Industry attaches to a project, never to a student.** Every industry relationship is
+  mediated by the institution. A partner's edge terminates at a university project; the
+  collaboration request originates from the university side; industry mentors are approved
+  project mentors granted through the university's workflow, not a parallel channel. No
+  industry-visible view may enumerate students outside a project that partner is attached
+  to. The briefs are explicit that the goal is a structured institutional pathway, "not to
+  give companies a directory of student contacts." A "browse students by skill" surface for
+  partners violates this even though it looks helpful.
 
 ## The USP
 
