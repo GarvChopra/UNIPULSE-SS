@@ -110,7 +110,7 @@ component-by-component breakdown.
 
 ## Open before implementation
 
-- **USP scope conflict** — `CLAUDE.md` names two polish targets (routing engine, team
+- **USP scope conflict** — `README.md` names two polish targets (routing engine, team
   formation); `UniPulse_Feature_Brief` names seven, and does not include team formation.
   See §5 of `docs/research/2026-08-30-mvp-scope.md`. Unresolved; decide before building.
 - **Jharkhand seed data** — district/block/panchayat tree, and a list of Jharkhand HEIs
