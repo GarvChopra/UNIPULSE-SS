@@ -30,7 +30,30 @@ Thumbs.db
 *.tmp
 ~$*
 
-# Research and source briefs — local only, never pushed
-docs/research/
-docs/*.docx
-docs/*.html
+# ─────────────────────────────────────────────────────────────
+# ONLY CODE IS PUSHED. Everything else stays on this machine.
+# This is a standing rule, not a temporary measure. If you add a
+# new kind of non-code artefact, add it here BEFORE creating it.
+# ─────────────────────────────────────────────────────────────
+
+# All research, briefs, ledgers, diagrams, notes — the whole folder
+docs/
+
+# Documents and diagrams anywhere in the tree
+*.docx
+*.doc
+*.pdf
+*.pptx
+*.xlsx
+*.svg
+*.drawio
+
+# Standalone HTML pages (ledgers, artifacts) outside templates/
+/*.html
+/**/ledger*.html
+
+# Scratch and working notes
+scratch/
+notes/
+*.local.md
+TODO.local

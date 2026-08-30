@@ -17,9 +17,10 @@ prior codebase listed below; that reference is not renamed.
 This is a **fresh repository**. It is not a fork. Two prior codebases were audited on
 2026-08-30 to decide what gets reused; that audit is the starting point for all work here.
 
-**Research is local-only and is not pushed.** `docs/research/`, `docs/*.docx` and
-`docs/build-ledger.html` are gitignored — only code goes to the remote. The paths below are
-on disk, not in the repository.
+**Only code is pushed. Nothing else, ever.** The whole of `docs/` is gitignored, along with
+every document, diagram and generated page anywhere in the tree — `.docx`, `.pdf`, `.pptx`,
+`.xlsx`, `.svg`, standalone `.html`. This is permanent, not a temporary measure. The paths
+below are on disk, not in the repository.
 
 - `docs/research/2026-08-30-nevo-areapulse-sih26043-fit.md` — full component-level audit
   of both prior repos against the seven components the problem statement asks for.
@@ -145,8 +146,11 @@ component-by-component breakdown.
 - Secrets come from the environment. Never commit a key.
 - Services stay framework-agnostic where NEVO's already are: no Flask imports in
   scoring, matching or assessment modules, so they stay callable and testable in isolation.
-- **Research is local; only code is pushed.** `docs/research/`, `docs/*.docx` and
-  `docs/*.html` are gitignored. Research material must be shared directly, not cloned.
+- **Only code is pushed — permanently.** All of `docs/` is gitignored, plus documents,
+  diagrams and generated pages anywhere in the tree. Before creating a new kind of non-code
+  artefact, add its pattern to `.gitignore` first. Research material is shared directly,
+  never cloned. If something non-code reaches the remote it is a defect, not a convenience:
+  untrack it and say so, because the content stays readable in that commit's history.
 
 ## How to work here
 
