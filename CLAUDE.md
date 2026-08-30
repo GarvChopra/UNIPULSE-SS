@@ -29,6 +29,93 @@ below are on disk, not in the repository.
 - `docs/build-ledger.html` — the audit as a reviewable brief
   (published at https://claude.ai/code/artifact/baa865c0-9fb5-4015-bca3-7a1ad0f4330a).
 
+## Current state
+
+**Last updated 2026-08-30.** This is the only volatile part of this file. It exists so a
+brand-new session can pick up where the last one stopped without replaying the chat. Whoever
+changes any of it updates this section in the same commit.
+
+**Status: pre-implementation.** No application code has been written. `git ls-files` returns
+exactly three files: `.gitignore`, `CLAUDE.md`, `README.md`. HEAD is `4fbfccc`.
+
+### On disk but never pushed
+
+All of `docs/` is gitignored. These exist locally only:
+
+| Path | What it is |
+|---|---|
+| `docs/research/2026-08-30-nevo-areapulse-sih26043-fit.md` | Component-level audit of both prior repos |
+| `docs/research/2026-08-30-mvp-scope.md` | MVP scope merged from the six briefs; 7 inference blocks marked inline |
+| `docs/build-ledger.html` | The audit as a reviewable brief |
+| `docs/handoff-ledger.html` | Project state and handoff, for a co-developer |
+| `docs/UniPulse_Project_State_and_Handoff_2026-08-30.docx` | The handoff, in Word |
+| `docs/areapulse-overview.svg` | One-page diagram of the prior AreaPulse project, both branches |
+| `docs/*.docx` (6 others) | The original source briefs |
+
+Published artifacts (private until shared):
+
+- Build ledger — https://claude.ai/code/artifact/baa865c0-9fb5-4015-bca3-7a1ad0f4330a (v3)
+- Handoff ledger — https://claude.ai/code/artifact/9099da57-8922-4866-92a8-70fbf92d7385
+
+### Reference clones on this machine
+
+- `C:/Users/shash/areapulse-2` — AreaPulse. `main` @ `c399d90`, `gov-site` @ `0a611ac`, both
+  fetched. **The second branch is `gov-site`, not `gov-ngo`** — `gov-ngo` is only a local
+  folder name. The two branches are *orphans*: separate root commits, no shared files. `main`
+  is the citizen app and AI pipeline (60 files); `gov-site` is the Gov + NGO dashboards
+  (79 files). They meet only at the issue data model.
+- `C:/Users/shash/sih-reference/NEVO` — NEVO @ `2a72e25`, branch `nevo`.
+- Ignore `~/Areapulse`, `~/Areapulse CURSOR`, `~/Areapulse KIRO`, `~/Main-areapulse` — stale
+  decoy checkouts, not the verified commits.
+
+### Measured facts worth not re-deriving
+
+- Searching all ~14,000 lines of both prior codebases for *university / faculty / student /
+  mentor / team / patent / incubation* returned **2 matches, both incidental**. The university
+  module does not exist in either repo. It is the actual build.
+- The routing engine is `NEVO app/services/demand_matching.py`, 235 lines, framework-agnostic.
+  `HIGH_THRESHOLD = 0.88` gives auto_suggest; `MEDIUM_THRESHOLD = 0.72` gives show_candidates
+  (`MAX_CANDIDATES = 3`); below that, no_match.
+- "Offline" in AreaPulse means *the ML model runs locally without an API call*. It does not
+  mean offline submission. Do not cite it as evidence of offline-first support.
+- AreaPulse's spam classifiers were trained on Delhi civic-infrastructure text only.
+
+### Known defects, not yet fixed
+
+- Non-code files reached the remote in commits `50ba874` (two research files) and `f6e90ae`
+  (`docs/handoff-ledger.html`). They are untracked now, but the content is still readable in
+  those commits' history on GitHub. Clearing it needs a history rewrite and a force-push.
+  **Not decided, not done.**
+
+### Blocked on the user
+
+- **The research is incomplete.** The user is extending it and will supply the material. Do
+  not start the domain model before it arrives.
+- **USP scope conflict** — unresolved. See `Open before implementation` below.
+- The full official SIH26043 body text has not been retrieved. The metadata is confirmed; the
+  descriptive text is unread and may name an auth requirement.
+
+## How to start a fresh session
+
+Everything above loads automatically. Nothing needs reinstalling — skills, claude-mem and the
+memory files are global, not per-session.
+
+1. Open a terminal in this folder and run `claude`. Do **not** use `--continue` or `--resume`;
+   the point is to drop the old transcript, which is the expensive part.
+2. That is all. `CLAUDE.md` and the memory index load on startup.
+
+To have the assistant prove it is oriented before it touches anything, paste this as the
+first message:
+
+```
+Read CLAUDE.md including the Current state section. Confirm back to me: the repo
+status, what is blocked on me, and the known defects. Then wait for instructions.
+```
+
+If something from an older conversation is genuinely needed, ask the assistant to search
+claude-mem for it rather than pasting the history back in.
+
+
 ## Prior codebases (reference only — do not fork)
 
 | Repo | Commit | What it is |
