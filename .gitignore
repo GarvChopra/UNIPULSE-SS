@@ -57,3 +57,9 @@ scratch/
 notes/
 *.local.md
 TODO.local
+
+# Seed / reference datasets collected locally (Jharkhand region tree, HEI lists)
+jharkhand-data/
+
+# Demo seed data (GL Bajaj capability profiles, seeded reports)
+demo-data/
