@@ -62,6 +62,14 @@ docs/
 /*.html
 /**/ledger*.html
 
+# BUG FOUND 2026-09-04: the /**/ledger*.html rule above does not actually
+# respect "outside templates/" the way its comment claims — it matched
+# app/university/templates/ledger.html too, a real Jinja template, which
+# silently kept it out of every commit and caused a TemplateNotFound on
+# Render while sibling templates in the same folder deployed fine. Every
+# real template lives under a templates/ folder; nothing else does.
+!app/**/templates/*.html
+
 # Scratch and working notes
 scratch/
 notes/

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Learning Ledger · UniPulse{% endblock %}
+{% block page_class %}page--full{% endblock %}
+
+{% block purpose %}<p class="purpose">Learning Ledger</p>{% endblock %}
+
+{% block content %}
+<section class="ch-head">
+  <div class="ch-head__body">
+    <div class="ledger-head">
+      <span class="ledger-head__av">{{ student.display_name[:1]|upper }}</span>
+      <div>
+        <h1 style="margin:0 0 6px">{{ student.display_name }}</h1>
+        <p class="pj-head__meta">What they came in with, what the project evidenced, and their reflections in their own words.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ch-head__fig"><img src="{{ url_for('static', filename='img/challenge-campus.png') }}" alt="" aria-hidden="true"></div>
+</section>
+
+<div class="ledger-note">{{ icon("check-circle") }}
+  <span>This ledger is shown to the student and the college only — never to an industry partner.</span>
+</div>
+
+{% if not entries %}
+<div class="empty"><div class="empty__icon">{{ icon("book") }}</div><div class="empty__t">No project yet</div><p>Nothing to show until they join a team.</p></div>
+{% endif %}
+
+{% for entry in entries %}
+<div class="split">
+  <div>
+    <div class="info-card" style="margin-bottom:18px">
+      <div class="info-card__h"><span class="info-card__ic">{{ icon("list") }}</span>
+        <strong style="font-size:17px;color:var(--navy)">{{ entry.proposal.title }}</strong></div>
+      <div class="tint-panel">
+        <span class="tint-panel__label">What they came in not knowing</span>
+        <p>{{ entry.declared_gaps if entry.declared_gaps else 'No gap declared for this proposal.' }}</p>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-card__h"><span class="info-card__ic">{{ icon("user") }}</span>
+        <strong style="font-size:17px;color:var(--navy)">Reflections, in their own words</strong></div>
+      <p class="small quiet" style="margin:-6px 0 14px">Written once, at the moment they happened — never generated, never edited.</p>
+
+      {% for kind, label in [('mid_milestone', 'What did you get wrong in your first assumption?'),
+                             ('close', 'What can you now do that you couldn\'t before?')] %}
+      <div class="reflect">
+        <span class="reflect__label">{{ label }}</span>
+        {% if kind in entry.reflections %}
+        <p class="reflect__text">{{ entry.reflections[kind].text }}</p>
+        {% elif can_write %}
+        <form class="form" method="post" action="{{ url_for('university.write_reflection', student_id=student.id, project_id=entry.project.id) }}" style="max-width:none;margin-top:8px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="prompt_kind" value="{{ kind }}">
+          <div class="field"><textarea name="text" rows="3" required placeholder="In your own words…"></textarea></div>
+          <button class="btn btn--ghost btn--sm" type="submit">{{ icon("edit") }} Save this reflection</button>
+        </form>
+        {% else %}
+        <p class="reflect__text quiet">Not written yet.</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="split__aside">
+    <div class="info-card">
+      <span class="label">What the project evidenced</span>
+      <dl class="facts keydet__list" style="margin-top:10px">
+        <div><dt>Milestones</dt><dd>{{ entry.milestones_done }} of {{ entry.milestones_total }} done</dd></div>
+        <div><dt>Deliverables</dt><dd>{{ entry.deliverables|length }}</dd></div>
+        <div><dt>Mentor attestation</dt><dd>{{ 'recorded' if entry.mentor_attestation else 'not yet' }}</dd></div>
+      </dl>
+      {% if entry.mentor_attestation %}
+      <div class="tint-panel" style="margin-top:14px">
+        <p style="font-style:normal">&ldquo;{{ entry.mentor_attestation.note }}&rdquo;</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="ledger-po">
+  <div class="info-card__h"><span class="info-card__ic">{{ icon("target") }}</span><strong style="font-size:17px;color:var(--navy)">Mapped to NBA Program Outcomes</strong></div>
+  <p class="small quiet" style="max-width:82ch;margin:-4px 0 4px">
+    POs are attained at graduation and can be evidenced from project work; PEOs are 3–5 year
+    post-graduation objectives this project can only <strong>contribute toward</strong>, never
+    evidence — that distinction is kept viable on purpose.
+  </p>
+  <div class="po-grid">
+    <div class="po-col">
+      <span class="label">Program Outcomes (PO)</span>
+      {% for po in program_outcomes %}
+      <div class="po-row"><span>{{ po.code }}</span><span class="po-row__v">not evaluated</span></div>
+      {% endfor %}
+    </div>
+    <div class="po-col">
+      <span class="label">Program Educational Objectives (PEO)</span>
+      {% for po in program_outcomes %}
+      <div class="po-row"><span>{{ po.code.replace('PO','PEO') }}</span><span class="po-row__v">not evaluated</span></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="ledger-po__note">{{ icon("shield") }}
+    <span>The PO wording has not been verified against the current NBA manual. Mapping evidence to a PO code would mean guessing what each code measures — exactly the kind of confident-sounding claim this platform refuses to make. The evidence above is real; this mapping is not yet honest to compute.</span>
+  </div>
+  <img class="ledger-po__fig" src="{{ url_for('static', filename='img/accred-books.png') }}" alt="" aria-hidden="true">
+</div>
+{% endfor %}
+{% endblock %}
