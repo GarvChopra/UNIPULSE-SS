@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}That file is too large · UniPulse{% endblock %}
+
+{% block purpose %}<p class="purpose">Not sent</p>{% endblock %}
+
+{% block content %}
+<div class="empty">
+  <div class="empty__icon">{{ icon("alert") }}</div>
+  <div class="empty__t">That file is too large</div>
+  <p>Files up to <strong>{{ limit_mb }} MB</strong> can be attached. A photograph is almost always small enough; a long video usually is not.</p>
+</div>
+
+<p class="lede">Nothing you wrote was lost from the platform — the report simply was not sent.</p>
+<p>Go back, attach a smaller file or none at all, and send it again. A report with no photograph is still accepted.</p>
+<p><a class="btn btn--accent" href="{{ url_for('citizen.submit') }}">{{ icon("arrow-left") }} Try again</a></p>
+{% endblock %}

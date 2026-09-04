@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+
+{% block title %}Report · UniPulse{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}{% endblock %}
+
+{% block content %}
+{% if notice %}<p class="notice">{{ notice }}</p>{% endif %}
+
+{% set s = report.status %}
+<section class="ch-head">
+  <div class="ch-head__body">
+    <p class="purpose" style="margin-bottom:6px">One report &nbsp;<a class="backlink" style="margin:0;display:inline-flex" href="{{ url_for('citizen.report_list') }}">{{ icon("arrow-left") }} Back to all reports</a></p>
+    <div class="card__head" style="margin:0">
+      <h1 style="margin:0">{{ region.name if region else 'Place not given' }}</h1>
+      <span class="card__spacer"></span>
+      <span class="badge {{ 'badge--ok' if s == 'resolved' else ('badge--brand' if s in ('promoted','clustered') else ('badge--warn' if s == 'recurred' else 'badge--topic')) }}">{{ s.replace('_',' ') }}</span>
+    </div>
+    <p class="lede" style="margin:6px 0 0">Reported {{ report.created_at.strftime('%d %B %Y') }}{% if confirmations %} &bull; {{ confirmations }} {{ 'person has' if confirmations == 1 else 'people have' }} confirmed this too{% endif %}</p>
+  </div>
+  <div class="ch-head__fig"><img src="{{ url_for('static', filename='img/rail-scene-light.png') }}" alt="" aria-hidden="true"></div>
+</section>
+<div style="margin-bottom:18px"></div>
+
+<div class="split">
+  <div>
+    <div class="card">
+      <span class="label">In the reporter's own words</span>
+      <div class="quote-block">{{ report.raw_text }}</div>
+      <p class="small quiet">
+        Reported by {{ reporter.display_name if reporter else 'an account since removed' }}{%
+        if reporter and reporter.organisation_type and reporter.organisation_type != 'citizen'
+        %}, on behalf of {{ reporter.organisation_name or reporter.organisation_type|upper }}{% endif %}.
+        This text is never edited.
+      </p>
+    </div>
+
+    <h2>How trustworthy this looks</h2>
+    <p class="small quiet">
+      Worked out from what is on this page, every time it loads — nothing here is stored.
+      It decides the order things are looked at. It never blocks anything.
+    </p>
+    <div class="derived">
+      <div class="score-head">
+        <span class="score-ring" style="--p:{{ (trust.score * 100)|round }}"></span>
+        <span>
+          <span class="score-head__n">{{ '%.2f'|format(trust.score) }}</span>
+          <span class="score-head__sub">out of 1 &bull; {{ promotion_min or 6 }} of {{ promotion_min or 6 }} needed to raise a challenge</span>
+        </span>
+      </div>
+      <ul class="derivation">
+        {% for input in trust.inputs %}
+        <li>
+          <span class="derivation__name">{{ input.label }} <span class="small quiet">= {{ input.detail }}</span></span>
+          {% if input.evaluated %}
+          <span class="derivation__value">{{ '%.2f'|format(input.value) }}</span>
+          {% else %}
+          <span class="derivation__value derivation__value--none">not counted</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="derived__reason">
+        {{ trust.counted|length }} of {{ trust.inputs|length }} were answered and count towards the figure.{% if trust.skipped %} The rest are shown so you can see what is missing rather than have it hidden.{% endif %}
+      </p>
+    </div>
+
+    <h2>What the platform worked out</h2>
+    <div class="derived">
+      <ul class="derivation">
+        <li><span class="derivation__name">Where</span><span class="derivation__value">{{ region.name if region else 'not given' }}</span></li>
+        <li><span class="derivation__name">Topic</span>
+          {% if domain %}<span class="derivation__value">{{ domain.name }}</span>
+          {% else %}<span class="derivation__value derivation__value--none">not decided</span>{% endif %}</li>
+        <li><span class="derivation__name">Others who confirmed this</span><span class="derivation__value">{{ confirmations }}</span></li>
+        <li><span class="derivation__name">Proof attached</span><span class="derivation__value">{{ evidence|length }}</span></li>
+      </ul>
+      <p class="derived__reason">
+        {% if domain %}The topic was chosen by comparing what was written against a description of each of the ten topics — not by looking for keywords.
+        {% else %}No topic has been decided — either it has not been analysed, or it sat too close to two topics to choose between them honestly.{% endif %}
+      </p>
+    </div>
+
+    {% if evidence %}
+    <h2>Proof attached</h2>
+    <div class="photo-strip">
+      {% for item in evidence %}
+        {% if item.kind == 'photo' %}
+        <span class="photo">
+          <img src="{{ url_for('static', filename=item.path) }}" alt="Photograph attached to this report"
+               onerror="this.closest('.photo').classList.add('photo--missing')">
+          <span class="photo__fallback">{{ icon("file-text") }}<br>Photo attached<br>(not in this build)</span>
+        </span>
+        {% else %}
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('static', filename=item.path) }}">{{ icon("file-text") }} Open the {{ item.kind }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if point %}
+    <h2>Where it is</h2>
+    <div class="locality-map" data-map="show"
+         data-lat="{{ '%.6f'|format(point[0]) }}" data-lng="{{ '%.6f'|format(point[1]) }}"
+         data-tiles="{{ tiles.url }}" data-attribution="{{ tiles.attribution }}"
+         data-icons="{{ url_for('static', filename='vendor/leaflet/images/') }}"></div>
+    <p class="small quiet"><span class="mono">{{ '%.5f'|format(point[0]) }}, {{ '%.5f'|format(point[1]) }}</span></p>
+    {% endif %}
+  </div>
+
+  <div class="split__aside">
+    <div class="card">
+      <span class="label">What happens next</span>
+      <ul class="timeline" style="margin-top:10px">
+        <li class="timeline__item timeline__item--done">
+          <span class="timeline__dot">{{ icon("check") }}</span>
+          <span class="timeline__t">Submitted</span>
+          <span class="timeline__d">{{ report.created_at.strftime('%d %b %Y, %H:%M') }} UTC</span>
+        </li>
+        <li class="timeline__item {{ 'timeline__item--done' if confirmations else '' }}">
+          <span class="timeline__dot">{{ icon("check") if confirmations else icon("circle") }}</span>
+          <span class="timeline__t">Confirmed by others</span>
+          <span class="timeline__d">{{ confirmations }} other {{ 'report' if confirmations == 1 else 'reports' }} of the same problem</span>
+        </li>
+        <li class="timeline__item {{ 'timeline__item--done' if report.resolved_at else ('timeline__item--active' if s == 'clustered' else '') }}">
+          <span class="timeline__dot">{{ icon("check") if report.resolved_at else icon("circle") }}</span>
+          <span class="timeline__t">{{ 'Marked repaired' if report.resolved_at else 'Counted with others' }}</span>
+          <span class="timeline__d">{% if report.resolved_at %}{{ report.resolved_at.strftime('%d %b %Y') }}{% else %}how a repeated complaint becomes a challenge{% endif %}</span>
+        </li>
+        <li class="timeline__item {{ 'timeline__item--done' if (promotion_status and promotion_status.raised) else '' }}">
+          <span class="timeline__dot">{{ icon("check") if (promotion_status and promotion_status.raised) else icon("grad-cap") }}</span>
+          <span class="timeline__t">{{ 'Raised as a challenge' if (promotion_status and promotion_status.raised) else 'May become a research challenge' }}</span>
+          <span class="timeline__d">{% if promotion_status %}{{ promotion_status.message }}{% else %}if reported enough times in one place{% endif %}</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <span class="label">Details</span>
+      <dl class="facts" style="margin-top:8px">
+        <div><dt>Category</dt><dd>{{ domain.name if domain else 'not decided' }}</dd></div>
+        <div><dt>Language</dt><dd>{{ {'en':'English','hi':'हिंदी','hinglish':'Hinglish'}.get(report.language,'not given') }}</dd></div>
+        <div><dt>Area</dt><dd>{{ region.name if region else 'not given' }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="hint-card">
+      <span class="hint-card__ic">{{ icon("lightbulb") }}</span>
+      <h3>Why this matters</h3>
+      <p>Your reports help identify recurring issues in your area. When more people report the same problem, it gets higher priority and can be taken up as a challenge.</p>
+    </div>
+
+    <div class="rail-scene">
+      <img src="{{ url_for('static', filename='img/report-scene.png') }}" alt="" aria-hidden="true">
+    </div>
+
+    <div class="rail-quote">
+      <p>Stronger communities are built when citizens speak up.</p>
+      <span></span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}" defer></script>
+{% endblock %}

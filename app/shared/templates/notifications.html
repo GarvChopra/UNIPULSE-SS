@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Notifications · UniPulse{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}<p class="purpose">Action center</p>{% endblock %}
+
+{% block content %}
+{% set unread = feed | selectattr('unread') | list %}
+<div class="pool-head">
+  <div>
+    <h1>Notifications</h1>
+    <p class="lede">Everything that has happened to the problems and projects you are part of.</p>
+  </div>
+  {% if unread %}
+  <form method="post" action="{{ url_for('shared.notifications_read') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn--ghost btn--sm" type="submit">{{ icon("check") }} Mark all as read ({{ unread|length }})</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="split">
+  <div>
+    {% if not feed %}
+    <div class="notif-box">
+      <img src="{{ url_for('static', filename='img/notif-empty.png') }}" alt="" aria-hidden="true">
+      <span class="notif-box__t">Nothing yet</span>
+      <p class="notif-box__p">When a problem you reported is confirmed, raised as a challenge, taken up by a college or selected for a pilot, it will show here.</p>
+    </div>
+    {% else %}
+    <div class="rows">
+      {% for item in feed %}
+      <a class="row-card {{ 'row-card--unread' if item.unread }}" href="{{ item.link }}">
+        <span class="thumb">{{ icon("spark") }}</span>
+        <span class="row-card__body">
+          <span class="row-card__title" style="white-space:normal">{{ item.text }}</span>
+          <span class="row-card__meta"><span>{{ item.when.strftime('%d %B %Y, %H:%M') }} UTC</span>{% if item.unread %}<span style="color:var(--brand-ink);font-weight:700">&bull; new</span>{% endif %}</span>
+        </span>
+        <span class="row-card__aside">{{ icon("chevron-right") }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% if has_more %}
+    <a class="load-more" href="{{ url_for('shared.notifications_feed', limit=next_limit) }}">{{ icon("chevron-right") }} Load more notifications</a>
+    {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="split__aside">
+    <div class="hint-card">
+      <span class="hint-card__ic">{{ icon("bell") }}</span>
+      <h3>Stay updated</h3>
+      <p>You'll get notified when there is any progress on the problems you have reported, challenges you have raised, or projects you are part of.</p>
+      <img class="hint-card__img" src="{{ url_for('static', filename='img/notif-stay.png') }}" alt="" aria-hidden="true">
+    </div>
+    <div class="hint-card hint-card--plain">
+      <span class="hint-card__ic">{{ icon("lightbulb") }}</span>
+      <h3>Did you know?</h3>
+      <p>You can track the full journey of your report — from submission to resolution — right here.</p>
+      <span class="hint-card__rule"></span>
+    </div>
+  </div>
+</div>
+{% endblock %}

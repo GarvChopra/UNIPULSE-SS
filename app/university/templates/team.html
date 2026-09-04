@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Team · UniPulse{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}<p class="purpose">Team formation</p>{% endblock %}
+
+{% block content %}
+<a class="backlink" href="{{ url_for('university.proposal', challenge_id=challenge.id) }}">{{ icon("arrow-left") }} Back to the proposal</a>
+
+<h1>Team for &ldquo;{{ proposal.title }}&rdquo;</h1>
+
+{% if assigned %}
+<div class="notice notice--ok">
+  A faculty mentor is assigned and the project has started, with its milestones set from the
+  default template.{% if project %} <a href="{{ url_for('shared.project', project_id=project.id) }}">Open the project</a>.{% endif %}
+</div>
+{% endif %}
+
+<div class="split">
+  <div>
+    <div class="card">
+      <div class="card__head"><h2 class="card__title" style="margin:0">Members ({{ members|length }})</h2></div>
+      {% if not members %}
+      <p class="small quiet">Nobody added yet.</p>
+      {% else %}
+      {% for m in members %}
+      <div class="member">
+        <span class="avatar avatar--sm">{{ m.user.display_name[:1]|upper }}</span>
+        <span><span class="member__name">{{ m.user.display_name }}</span>
+          <span class="member__role" style="display:block">{{ m.capability.name }}</span></span>
+      </div>
+      {% endfor %}
+      {% endif %}
+      <p class="small quiet" style="margin-top:12px">
+        {% if ready %}{{ icon("check") }} Two or more departments are represented — a faculty mentor can now be assigned.
+        {% else %}Needs students from at least two different departments before a mentor can be assigned.{% endif %}
+      </p>
+    </div>
+
+    {% if not assigned and user.role == 'university_admin' %}
+    {% if candidates %}
+    <div class="card">
+      <div class="card__head"><h2 class="card__title" style="margin:0">Add a team member</h2></div>
+      <form class="form" method="post" action="{{ url_for('university.team_add_member', challenge_id=challenge.id) }}" style="max-width:none">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="two-up">
+          <div class="field"><label for="user_id">Student</label>
+            <select id="user_id" name="user_id" required>
+              {% for u in candidates %}<option value="{{ u.id }}">{{ u.display_name }}</option>{% endfor %}
+            </select></div>
+          <div class="field"><label for="capability_id">Their department</label>
+            <select id="capability_id" name="capability_id" required>
+              {% for c in capabilities %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+            </select></div>
+        </div>
+        <button class="btn btn--ghost" type="submit">{{ icon("plus") }} Add to the team</button>
+      </form>
+    </div>
+    {% else %}
+    <p class="small quiet">Every student at your college is already on this team.</p>
+    {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="split__aside">
+    {% if not assigned and user.role != 'university_admin' %}
+    <div class="card card--tint">
+      <span class="label">Team not confirmed yet</span>
+      <p class="small quiet" style="margin:6px 0 0">Your Innovation Cell / R&amp;D office adds the team members and assigns the faculty mentor. Once the team is confirmed, the project starts and you can work on it here.</p>
+    </div>
+    {% endif %}
+    {% if ready and not assigned and user.role == 'university_admin' %}
+    <div class="card">
+      <span class="label">Assign a faculty mentor</span>
+      <p class="small quiet" style="margin:6px 0 12px">The faculty mentor owns the team's learning outcome and always exists on a started project. Confirming here is what starts it.</p>
+      <form class="form" method="post" action="{{ url_for('university.team_confirm', challenge_id=challenge.id) }}" style="max-width:none">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="faculty_mentor_id">Faculty mentor</label>
+          <select id="faculty_mentor_id" name="faculty_mentor_id" required>
+            {% for f in faculty %}<option value="{{ f.id }}">{{ f.display_name }}</option>{% endfor %}
+          </select></div>
+        <div class="field"><label for="department_capability_id">Lead department</label>
+          <select id="department_capability_id" name="department_capability_id" required>
+            {% for c in team_capabilities %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          </select>
+          <span class="field__hint">Only the departments already on this team can lead it.</span></div>
+        <button class="btn btn--block" type="submit">{{ icon("check") }} Confirm &amp; start the project</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

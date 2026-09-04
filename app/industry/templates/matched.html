@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Matched proposals · UniPulse{% endblock %}
+{% block page_class %}page--full{% endblock %}
+
+{% block purpose %}<p class="purpose">Matched proposals</p>{% endblock %}
+
+{% block content %}
+<h1 class="ind-h1">Matched proposals</h1>
+<p class="lede">Find research proposals from universities that match your offerings, expertise and areas of interest.</p>
+
+{% if partner.is_illustrative %}
+<div class="ind-note">{{ icon("check-circle") }}
+  <span>{{ partner.name }} is an illustrative partner for this demo — being selected here is not a commitment to this platform.</span>
+</div>
+{% endif %}
+
+<p class="small quiet" style="max-width:88ch;margin:0 0 22px;line-height:1.6">
+  Ranked by how well each fits what <strong>{{ partner.name }}</strong> offers, on the gaps each proposal declared it still needs.<br>
+  A team is described here by discipline, never by name — nothing binds until the university accepts.
+</p>
+
+{% if not cards %}
+<div class="empty"><div class="empty__icon">{{ icon("target") }}</div><div class="empty__t">Nothing to show yet</div><p>No proposal with a declared gap has been analysed against your profile yet.</p></div>
+{% endif %}
+
+{% for card in cards %}
+<div class="mp-card">
+  <div class="mp-card__top">
+    <span class="badge badge--brand">{{ card.institution.name if card.institution else 'Unknown college' }}</span>
+    <span class="card__spacer"></span>
+    <span class="badge badge--brand">{{ card.match.band }}</span>
+  </div>
+  <h3 class="mp-card__title">{{ card.proposal.title }}</h3>
+  <p class="mp-card__gap">Declared gap: {{ card.proposal.declared_gaps }}</p>
+
+  <div class="mp-card__cols">
+    <div>
+      <strong>Disciplines on the team</strong>
+      <p>{{ card.disciplines|join(', ') if card.disciplines else 'not recorded' }}</p>
+    </div>
+    <div>
+      <strong>Why this fit</strong>
+      <p>{{ card.match.reason }}</p>
+    </div>
+  </div>
+
+  {% if card.already_offered %}
+  <p class="mp-card__live">{{ icon("check") }} You have a live offer on this proposal.</p>
+  {% else %}
+  <form class="mp-card__form" method="post" action="{{ url_for('industry.make_offer', proposal_id=card.proposal.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="what_offered-{{ card.proposal.id }}">What you can offer</label>
+    <div class="mp-card__ta">
+      <textarea id="what_offered-{{ card.proposal.id }}" name="what_offered" rows="2" required maxlength="500"
+                placeholder="For example: field testing access and a soil-loading kit."></textarea>
+      <span class="mp-card__count" data-count>0 / 500</span>
+    </div>
+    <button class="btn btn--ghost btn--sm" type="submit" style="margin-top:12px">{{ icon("external") }} Offer to help</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if has_more %}
+<a class="load-more" href="{{ url_for('industry.matched', limit=next_limit) }}">{{ icon("chevron-right") }} Load more proposals</a>
+{% endif %}
+{% endblock %}

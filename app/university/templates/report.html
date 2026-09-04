@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Accreditation report · UniPulse{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}<p class="purpose">Accreditation</p>{% endblock %}
+
+{% block content %}
+{% set pilots = projects|selectattr('project.selected_for_pilot_at')|list %}
+
+<section class="ch-head">
+  <div class="ch-head__body">
+    <h1>Accreditation <span class="g">report</span></h1>
+    <p class="lede">Generated from what the platform has recorded, on this page load — nothing here is stored separately from the projects and reflections it is built from.</p>
+    <span class="inst-pill">{{ icon("building") }} {{ institution.name if institution else 'your college' }}</span>
+  </div>
+  <div class="ch-head__fig"><img src="{{ url_for('static', filename='img/accred-campus.png') }}" alt="" aria-hidden="true"></div>
+</section>
+
+<div class="two-up" style="margin:22px 0">
+  <div class="acc-stat">
+    <span class="acc-stat__ic">{{ icon("folder") }}</span>
+    <span class="acc-stat__b"><span class="acc-stat__n">{{ projects|length }}</span><span class="acc-stat__l">Projects</span></span>
+    <img class="acc-stat__fig" src="{{ url_for('static', filename='img/accred-books.png') }}" alt="" aria-hidden="true">
+  </div>
+  <div class="acc-stat">
+    <span class="acc-stat__ic">{{ icon("users") }}</span>
+    <span class="acc-stat__b"><span class="acc-stat__n">{{ pilots|length }}</span><span class="acc-stat__l">Selected for a pilot</span></span>
+    <img class="acc-stat__fig" src="{{ url_for('static', filename='img/accred-plane.png') }}" alt="" aria-hidden="true">
+  </div>
+</div>
+
+{% if not projects %}
+<div class="empty"><div class="empty__icon">{{ icon("award") }}</div><div class="empty__t">Nothing yet</div><p>No project has started at your college yet.</p></div>
+{% endif %}
+
+{% for row in projects %}
+<div class="info-card" style="margin-bottom:16px">
+  <div class="card__head" style="align-items:flex-start">
+    <div>
+      <span class="card__title" style="font-size:17px;display:block">{{ row.proposal.title if row.proposal else 'Untitled' }}</span>
+      <span class="small quiet" style="display:block;margin-top:3px">{{ row.challenge.statement|truncate(90) if row.challenge else 'Challenge not found' }}</span>
+    </div>
+    <span class="card__spacer"></span>
+    {% if row.project.selected_for_pilot_at %}<span class="badge badge--ok">{{ icon('award') }} selected for pilot</span>
+    {% else %}<span class="badge badge--topic">Not selected</span>{% endif %}
+  </div>
+  <p class="small quiet" style="margin:8px 0 4px">{{ row.milestones_done }} of {{ row.milestones_total }} milestones done &nbsp;&bull;&nbsp; {{ row.students|length }} student{{ '' if row.students|length == 1 else 's' }}</p>
+
+  <div class="acc-project">
+    <img class="acc-project__fig" src="{{ url_for('static', filename='img/accred-clipboard.png') }}" alt="" aria-hidden="true">
+    <div class="acc-project__rows">
+      {% for s in row.students %}
+      <a class="acc-srow" href="{{ url_for('university.ledger', student_id=s.student.id) }}">
+        <span class="acc-srow__badge">S{{ loop.index }}</span>
+        <span class="acc-srow__name">{{ s.student.display_name }}</span>
+        <span class="card__spacer"></span>
+        <span class="acc-srow__meta">{{ s.reflections|length }} of 2 reflections &nbsp;&bull;&nbsp; {{ 'mentor attested' if s.attestation else 'mentor not yet attested' }}</span>
+        {% if s.attestation %}<span class="acc-srow__ok">{{ icon("check-circle") }}</span>
+        {% else %}<span class="acc-srow__no">{{ icon("circle") }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<div class="acc-note">
+  <span class="acc-note__b">{{ icon("shield") }} Every project is listed, including the ones not selected for pilot deployment — the learning outcome is real whether or not the work was chosen to build.</span>
+  <img class="acc-note__fig" src="{{ url_for('static', filename='img/accred-people.png') }}" alt="" aria-hidden="true">
+</div>
+{% endblock %}

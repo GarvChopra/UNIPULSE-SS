@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}My offers · UniPulse{% endblock %}
+{% block page_class %}page--full page--fill{% endblock %}
+
+{% block purpose %}<p class="purpose">My offers</p>{% endblock %}
+
+{% block content %}
+<div class="split split--offers">
+  <div>
+    <h1 class="ind-h1">My <span class="g">offers</span></h1>
+    <p class="lede">Offers you have made, and requests a university has sent you.<br>Accepting is the university's step — nothing binds until they do.</p>
+
+    {% if not offers %}
+    <div class="empty"><div class="empty__icon">{{ icon("handshake") }}</div><div class="empty__t">Nothing yet</div><p>You have not offered on a proposal, and no university has requested you.</p></div>
+    {% endif %}
+
+    {% for row in offers %}
+    <div class="offer-card">
+      <span class="offer-card__ic">{{ icon("file-text") }}</span>
+      <div class="offer-card__b">
+        <div class="offer-card__hd">
+          <span class="offer-card__title">{{ row.subject }}</span>
+          <span class="card__spacer"></span>
+          <span class="badge {{ 'badge--ok' if row.offer.state == 'accepted' else ('badge--topic' if row.offer.state in ('declined','withdrawn') else 'badge--warn') }}">{{ row.offer.state }}</span>
+        </div>
+        <p class="offer-card__dir">{{ 'You offered' if row.offer.direction == 'partner_offered' else 'A university requested you' }}</p>
+        <p class="offer-card__text">{{ row.offer.what_offered }}</p>
+        {% if row.offer.state == 'open' %}
+        <form method="post" action="{{ url_for('industry.retract', offer_id=row.offer.id) }}" style="margin-top:12px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" type="submit">{{ 'Decline this request' if row.offer.direction == 'university_requested' else 'Withdraw this offer' }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="split__aside">
+    <img class="offers-fig" src="{{ url_for('static', filename='img/offers-hero.png') }}" alt="" aria-hidden="true">
+  </div>
+</div>
+{% endblock %}

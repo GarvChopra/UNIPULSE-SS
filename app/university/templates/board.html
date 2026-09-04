@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Challenges · UniPulse{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}<p class="purpose">Research challenges</p>{% endblock %}
+
+{% block content %}
+<div class="card__head">
+  <div>
+    <h1 style="margin:0">Research challenges</h1>
+    <p class="small quiet" style="margin:4px 0 0">Real-world problems from your region, matched to your institution's expertise.</p>
+  </div>
+  <span class="card__spacer"></span>
+  <a class="btn btn--ghost btn--sm" href="{{ url_for('university.dashboard') }}">{{ icon("chart") }} Dashboard</a>
+</div>
+
+<div class="split">
+  <div>
+    <div class="chips">
+      <a class="chip" href="{{ url_for('university.board', tab='suggested') }}" {{ 'aria-current=true' if suggested }}>
+        {{ icon("spark") }} Suggested for {{ institution.name.split(' ')[0] if institution else 'you' }}
+      </a>
+      <a class="chip" href="{{ url_for('university.board', tab='all') }}" {{ 'aria-current=true' if not suggested }}>All open</a>
+    </div>
+
+    <div class="search">
+      {{ icon("search") }}
+      <input type="text" placeholder="Search challenges…" data-search="ch" aria-label="Search challenges">
+    </div>
+
+    {% if not rows %}
+    <div class="empty">
+      <div class="empty__icon">{{ icon("target") }}</div>
+      <div class="empty__t">Nothing here yet</div>
+      <p>No problem has been reported often enough to become a challenge.</p>
+    </div>
+    {% endif %}
+    <div class="empty" data-search-empty="ch" hidden>
+      <div class="empty__icon">{{ icon("search") }}</div>
+      <div class="empty__t">No challenges match</div>
+      <p>Try a different search.</p>
+    </div>
+
+    <div class="rows">
+      {% for challenge, match in rows %}
+      <div class="row-card"
+         data-search-item="ch" data-text="{{ challenge.statement|lower }} {{ domains[challenge.domain_id].name|lower if challenge.domain_id in domains }}">
+        <span class="thumb">{{ icon("target") }}</span>
+        <span class="row-card__body">
+          <a class="row-card__title" href="{{ url_for('university.detail', challenge_id=challenge.id) }}" style="display:block">{{ challenge.statement|truncate(130) }}</a>
+          <span class="badge-row">
+            <span class="badge badge--topic">{{ domains[challenge.domain_id].name if challenge.domain_id in domains else 'Topic not decided' }}</span>
+            {% if challenge.is_draft %}<span class="badge badge--draft">draft wording</span>{% endif %}
+            {% if is_admin and challenge.id in my_accepted %}<span class="badge badge--ok">{{ icon('check') }} entered</span>{% endif %}
+          </span>
+          <span class="row-card__meta">
+            <span>{{ icon('file-text') }} {{ counts[challenge.id] }} reports</span>
+            <span>{{ icon('pin') }} {{ places[challenge.region_id].name if challenge.region_id in places else 'Place not given' }}</span>
+            {% if match %}<span>· <strong style="color:var(--accent-ink)">{{ match.band }}</strong> for {{ match.reason|truncate(46) }}</span>
+            {% elif suggested %}<span>· no fitting department here — you can still take it on</span>{% endif %}
+          </span>
+        </span>
+        <span class="row-card__aside" style="flex-direction:column;align-items:flex-end;gap:8px">
+          {% if match and match.band == 'strong match' %}<span class="badge badge--priority-high">High</span>
+          {% elif match and match.band == 'possible match' %}<span class="badge badge--priority-med">Medium</span>
+          {% elif match %}<span class="badge badge--topic">Low</span>{% endif %}
+          {% if is_admin and challenge.id not in my_accepted %}
+          <form method="post" action="{{ url_for('university.accept', challenge_id=challenge.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="return_to" value="board">
+            <button class="btn btn--sm" type="submit">{{ icon("check") }} Accept</button>
+          </form>
+          {% else %}
+          <a class="btn btn--ghost btn--sm" href="{{ url_for('university.detail', challenge_id=challenge.id) }}">Open {{ icon("arrow-right") }}</a>
+          {% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if has_more %}
+    <a class="load-more" href="{{ url_for('university.board', tab=('suggested' if suggested else 'all'), limit=next_limit) }}">{{ icon("chevron-right") }} Load more challenges</a>
+    {% endif %}
+  </div>
+
+  <div class="split__aside">
+    <div class="rail-card">
+      <span class="label">This board</span>
+      <dl class="facts" style="margin-top:6px">
+        <div><dt>Open challenges</dt><dd>{{ rows|length }}</dd></div>
+        <div><dt>Your college</dt><dd style="font-family:var(--font)">{{ institution.name if institution else '—' }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="rail-illus rail-illus--tint">
+      <span class="rail-illus__script">Innovative minds for a better society</span>
+      <p>Every college sees every challenge. The order here reflects how well each fits what your departments teach — it never hides anything or stops you taking one on.</p>
+      <img class="rail-illus__img" src="{{ url_for('static', filename='img/rail-scene-light.png') }}" alt="" aria-hidden="true">
+    </div>
+
+    {% if insights %}
+    <div class="rail-card">
+      <h3 class="rail-card__h3">Quick insights</h3>
+      <div class="impact-grid">
+        <div class="impact-stat"><span class="impact-stat__ic">{{ icon("target") }}</span><span><span class="impact-stat__n">{{ insights.open }}</span><span class="impact-stat__l">Open challenges<br>this board</span></span></div>
+        <div class="impact-stat"><span class="impact-stat__ic">{{ icon("layers") }}</span><span><span class="impact-stat__n">{{ insights.matches }}</span><span class="impact-stat__l">Active matches<br>with your college</span></span></div>
+        <div class="impact-stat"><span class="impact-stat__ic">{{ icon("file-text") }}</span><span><span class="impact-stat__n">{{ insights.reports }}</span><span class="impact-stat__l">Reports submitted<br>this board</span></span></div>
+        <div class="impact-stat"><span class="impact-stat__ic">{{ icon("check-circle") }}</span><span><span class="impact-stat__n">{{ insights.accepted }}</span><span class="impact-stat__l">Accepted<br>by your college</span></span></div>
+      </div>
+      <a class="btn--link" style="margin-top:14px;display:inline-flex" href="{{ url_for('university.dashboard') }}">View detailed analytics {{ icon("arrow-right") }}</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

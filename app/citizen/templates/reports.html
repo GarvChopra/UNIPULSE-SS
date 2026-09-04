@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% block title %}{{ 'My reports' if mine else 'Report pool' }} · UniPulse{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}<p class="purpose">{{ 'My reports' if mine else 'All reported issues' }}</p>{% endblock %}
+
+{% block content %}
+<div class="pool-head">
+  <div>
+    <h1>{% if mine %}My reports{% else %}Everything people <span class="g">have reported</span>{% endif %}</h1>
+    <p class="lede">
+      {% if mine %}Track the status of problems you have reported and see what is happening in your area.
+      {% else %}Every report in the platform is a step towards a better and safer community. Here you can see what people around you have reported. These real issues help the local body understand on-ground challenges and take action.{% endif %}
+    </p>
+  </div>
+  <a class="btn" href="{{ url_for('citizen.submit') }}">{{ icon("plus") }} Report a problem</a>
+</div>
+
+<div class="chips">
+  <a class="chip" href="{{ url_for('citizen.report_list', mine=1) }}" {{ 'aria-current=true' if mine }}>My reports</a>
+  <a class="chip" href="{{ url_for('citizen.report_list') }}" {{ 'aria-current=true' if not mine }}>All reports</a>
+</div>
+
+<div class="split">
+  <div>
+    {% set counts = {} %}
+    {% for r in reports %}{% set _ = counts.update({r.status: counts.get(r.status, 0) + 1}) %}{% endfor %}
+    <div class="chips" data-filter="reports">
+      <button class="chip" data-val="all" aria-current="true">All <span class="chip__n">{{ reports|length }}</span></button>
+      {% for st in ['open','clustered','promoted','resolved','recurred'] if counts.get(st) %}
+      <button class="chip" data-val="{{ st }}">{{ st.replace('_',' ')|capitalize }} <span class="chip__n">{{ counts[st] }}</span></button>
+      {% endfor %}
+    </div>
+
+    {% if not reports %}
+    <div class="empty">
+      <div class="empty__icon">{{ icon("flag") }}</div>
+      <div class="empty__t">Nothing here yet</div>
+      <p>{% if mine %}You have not reported anything yet.{% else %}No one has reported anything yet.{% endif %}</p>
+    </div>
+    {% endif %}
+
+    <div class="empty" data-filter-empty="reports" hidden>
+      <div class="empty__icon">{{ icon("search") }}</div>
+      <div class="empty__t">No reports with that status</div>
+      <p>Choose another filter above.</p>
+    </div>
+
+    <div class="rows">
+      {% for report in reports %}
+      {% set s = report.status %}
+      <a class="row-card" href="{{ url_for('citizen.report_detail', report_id=report.id) }}"
+         data-filter-item="reports" data-tags="{{ s }}">
+        <span class="thumb">{{ icon("file-text") }}</span>
+        <span class="row-card__body">
+          <span class="row-card__title">{{ report.raw_text|truncate(90) }}</span>
+          <span class="row-card__meta">
+            <span>{{ icon('pin') }} {{ places[report.region_id].name if report.region_id in places else 'Place not given' }}</span>
+            <span class="row-card__dot">&bull;</span>
+            <span>{{ domains[report.domain_id].name if report.domain_id in domains else 'Topic not decided' }}</span>
+            <span class="row-card__dot">&bull;</span>
+            <span>{{ {'en':'English','hi':'हिंदी','hinglish':'Hinglish'}.get(report.language,'—') }}</span>
+            <span class="row-card__dot">&bull;</span>
+            <span>{{ report.created_at.strftime('%d %b %Y') }}</span>
+          </span>
+        </span>
+        <span class="row-card__aside">
+          <span class="badge {{ 'badge--ok' if s == 'resolved' else ('badge--brand' if s == 'promoted' else ('badge--warn' if s == 'recurred' else 'badge--topic')) }}">{{ s.replace('_',' ')|capitalize }}</span>
+          {{ icon("chevron-right") }}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+
+    {% if has_more %}
+    <a class="load-more" href="{{ url_for('citizen.report_list', mine=1 if mine else None, limit=(reports|length + 20)) }}">{{ icon("arrow-right") }} Load more reports</a>
+    {% endif %}
+  </div>
+
+  <div class="split__aside">
+    {% if points %}
+    <div class="card" style="padding:14px">
+      <span class="label">Where they are</span>
+      <p class="small quiet" style="margin:0 0 8px">
+        {% if located == total %}All {{ total }} on the map.{% else %}{{ located }} of {{ total }} shown — the rest had no exact spot.{% endif %}
+        Tap a pin to read the report.
+      </p>
+      <div class="pool-map" data-map="cluster"
+           data-tiles="{{ tiles.url }}"
+           data-attribution="{{ tiles.attribution }}"
+           data-icons="{{ url_for('static', filename='vendor/leaflet/images/') }}"></div>
+      <script type="application/json" id="report-points">{{ points|tojson }}</script>
+    </div>
+    {% endif %}
+
+    {% if plot %}
+    <div class="derived">
+      <span class="label">Where they are coming from</span>
+      <ul class="derivation">
+        {% for place in plot %}
+        <li><span class="derivation__name">{{ place.name }}</span><span class="derivation__value">{{ place.count }}</span></li>
+        {% endfor %}
+      </ul>
+      <p class="derived__reason">Counted from the reports on this page, busiest place first.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}" defer></script>
+{% endblock %}

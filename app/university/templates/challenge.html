@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ place.name if place else 'Challenge' }} · {{ domain.name if domain else 'UniPulse' }}{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}<p class="purpose">Challenge detail</p>{% endblock %}
+
+{% block content %}
+{% set hero = 'img/challenge-hero-agri.png' if domain and 'agri' in domain.name|lower else 'img/challenge-campus.png' %}
+
+<div class="ch-topline">
+  <a class="backlink" href="{{ url_for('university.board') }}" style="margin:0">{{ icon("arrow-left") }} Back to challenges</a>
+</div>
+
+<section class="ch-head">
+  <div class="ch-head__body">
+    <h1>{{ place.name if place else 'Place not given' }} &middot; <span class="g">{{ domain.name if domain else 'Topic not decided' }}</span></h1>
+    <div class="badge-row">
+      <span class="badge badge--topic">{{ icon('clock') }} Raised from {{ report_count }} reports</span>
+      <span class="badge badge--topic">{{ icon('pin') }} {{ place.name if place else 'Place not given' }}</span>
+      {% if challenge.is_draft %}<span class="badge badge--draft">draft wording</span>{% endif %}
+    </div>
+  </div>
+  <div class="ch-head__fig"><img src="{{ url_for('static', filename=hero) }}" alt="" aria-hidden="true"></div>
+</section>
+
+{% if is_admin and not my_acceptance %}
+<div class="ch-banner ch-banner--accept">
+  <div class="ch-banner__b">
+    <strong>Enter a team for this challenge</strong>
+    <span>Accepting opens it up for your college to write a proposal and form a team. It does not stop any other college doing the same.</span>
+  </div>
+  <form method="post" action="{{ url_for('university.accept', challenge_id=challenge.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">{{ icon("check") }} Accept &amp; form a team</button>
+  </form>
+</div>
+{% elif my_acceptance %}
+<div class="ch-banner">
+  <div class="ch-banner__b">
+    <strong><span class="badge badge--ok">{{ icon('check') }} {{ my_acceptance.state|capitalize }}</span></strong>
+    <span>Your college has entered a team.</span>
+  </div>
+  <div class="ch-banner__acts">
+    <a class="btn btn--ghost btn--sm" href="{{ url_for('university.proposal', challenge_id=challenge.id) }}">{{ icon("edit") }} Proposal</a>
+    <a class="btn btn--ghost btn--sm" href="{{ url_for('university.team', challenge_id=challenge.id) }}">{{ icon("users") }} Team</a>
+    {% if my_project %}<a class="btn btn--sm" href="{{ url_for('shared.project', project_id=my_project.id) }}">{{ icon("folder") }} Project</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="tabs" data-tabs="ch">
+  <button class="tab" data-tab="overview">Overview</button>
+  <button class="tab" data-tab="proposals">Proposals ({{ proposals|length }})</button>
+</div>
+
+<div class="tabpanel" data-panel="overview">
+  <div class="two-up">
+    <div class="info-card">
+      <div class="info-card__h">
+        <span class="info-card__ic">{{ icon("tree") }}</span>
+        <span class="label">{{ 'Draft problem statement' if challenge.is_draft else 'Problem statement' }}</span>
+      </div>
+      <p>{{ challenge.statement }}</p>
+      <div class="info-card__note">{{ icon("users") }}
+        <span>Raised from {{ report_count }} reports of the same problem.{% if challenge.is_draft %} The wording was drafted from those reports and can be sharpened by a person.{% endif %}</span>
+      </div>
+    </div>
+
+    <div class="info-card keydet">
+      <div class="info-card__h">
+        <span class="info-card__ic">{{ icon("list") }}</span>
+        <span class="label">Key details</span>
+      </div>
+      <dl class="facts">
+        <div><dt>Community reports</dt><dd>{{ report_count }}</dd></div>
+        <div><dt>Area</dt><dd>{{ place.name if place else 'not given' }}</dd></div>
+        <div><dt>Theme</dt><dd style="color:var(--brand-ink);font-weight:700">{{ domain.name if domain else 'not decided' }}</dd></div>
+        <div><dt>Proposals</dt><dd>{{ proposals|length }}</dd></div>
+      </dl>
+      <img class="keydet__fig" src="{{ url_for('static', filename='img/challenge-farm-scene.png') }}" alt="" aria-hidden="true">
+    </div>
+  </div>
+
+  <div class="ch-fit">
+    <div class="ch-fit__fig"><img src="{{ url_for('static', filename='img/challenge-campus.png') }}" alt="" aria-hidden="true"></div>
+    <div class="ch-fit__intro">
+      <h2>Which colleges fit this</h2>
+      {% if not matches %}
+      <p class="small quiet"><span class="derivation__value--none">Not evaluated yet.</span>
+        This challenge has no match to any college's disciplines to work from. It is still open to everyone.</p>
+      {% elif tied %}
+      <p class="small quiet">{{ tied|length }} colleges scored the same. The platform cannot separate them, and says so rather than inventing a difference — which is why the board is open to everyone.</p>
+      {% else %}
+      <p class="small quiet">Scored on the disciplines each college teaches. This changes the order it appears in their list; it never stops anyone taking the challenge on.</p>
+      {% endif %}
+    </div>
+
+    {% if matches %}
+    <div class="fit-list">
+      {% for m in matches %}
+      {% set cls = 'match-strong' if m.band == 'strong match' else ('match-possible' if m.band == 'possible match' else 'match-weak') %}
+      <div class="fit-row">
+        <span class="fit-row__ic">{{ icon("building") }}</span>
+        <span class="fit-row__b">
+          <strong>{{ institutions[m.group_id].name if m.group_id in institutions else 'Unknown' }}</strong>
+          <span>{{ m.reason }}</span>
+        </span>
+        <span class="badge badge--{{ cls }}">{{ m.band|capitalize }}</span>
+        {{ icon("chevron-right") }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="tabpanel" data-panel="proposals" hidden>
+  <p class="small quiet">
+    In the order they were sent. <strong>They are never ranked</strong> — nobody knows which
+    solution works until it is built, and that is what the pilot is for.
+  </p>
+  {% if not proposals %}
+  <div class="empty">
+    <div class="empty__icon">{{ icon("lightbulb") }}</div>
+    <div class="empty__t">Nothing proposed yet</div>
+    <p>No college has sent a proposal for this challenge.</p>
+  </div>
+  {% endif %}
+  <div class="two-up">
+    {% for p in proposals %}
+    <div class="info-card">
+      <span class="badge badge--topic">{{ p.institution.name if p.institution else 'Unknown college' }}</span>
+      <h3 style="margin:10px 0 6px">{{ p.proposal.title }}</h3>
+      <p class="small" style="white-space:normal">{{ p.proposal.body|truncate(280) }}</p>
+      <dl class="facts">
+        <div><dt>Disciplines</dt><dd>{{ p.disciplines|join(', ') if p.disciplines else 'not recorded' }}</dd></div>
+        <div><dt>What it lacks</dt><dd>{{ p.gaps if p.gaps else 'nothing declared' }}</dd></div>
+        <div><dt>Industry backing</dt><dd>{% if p.offers %}{{ p.offers|length }} offer{{ '' if p.offers|length == 1 else 's' }}{% else %}none yet{% endif %}</dd></div>
+      </dl>
+      <p class="small quiet">{{ p.summary }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

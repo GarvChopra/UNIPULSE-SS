@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Is this the same problem? · UniPulse{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}<p class="purpose">One quick question</p>{% endblock %}
+
+{% block content %}
+<h1>Is this the same problem?</h1>
+
+{% if notice %}<p class="notice">{{ notice }}</p>{% endif %}
+
+<p class="lede">
+  Your report has been saved either way. This answer only decides whether the two are counted
+  together — and only you can tell.
+</p>
+
+<div class="two-up">
+  <div class="card">
+    <span class="badge badge--accent">What you just reported</span>
+    <p style="margin-top:12px">{{ report.raw_text }}</p>
+  </div>
+  <div class="card">
+    <span class="badge badge--warn">Already reported nearby</span>
+    <p class="small quiet" style="margin-top:12px">{{ match.reason }}</p>
+    {% if match.report.photo_path %}
+    <span class="photo">
+      <img class="evidence-photo" src="{{ url_for('static', filename=match.report.photo_path) }}"
+           alt="Photograph attached to the earlier report"
+           onerror="this.closest('.photo').classList.add('photo--missing')">
+      <span class="photo__fallback">{{ icon("file-text") }}<br>Photo attached<br>(not in this build)</span>
+    </span>
+    {% else %}
+    <p class="small quiet">No photograph was attached to that report.</p>
+    {% endif %}
+    <p>{{ match.report.raw_text }}</p>
+  </div>
+</div>
+
+<form method="post" class="stack-top">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="matched_report_id" value="{{ match.report.id }}">
+  <div class="actions">
+    <button class="btn btn--accent" type="submit" name="answer" value="yes">{{ icon("check") }} Yes, this is the same problem</button>
+    <button class="btn btn--ghost" type="submit" name="answer" value="no">No, this is something different</button>
+  </div>
+</form>
+
+<p class="small quiet">
+  Saying yes counts your report together with the earlier one, so a pattern can build. Saying no
+  keeps them apart — and that answer is kept too, because two different problems in one place is
+  worth knowing.
+</p>
+{% endblock %}

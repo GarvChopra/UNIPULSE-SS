@@ -1,0 +1,40 @@
+# UniPulse — pinned dependencies.
+#
+# Pinned to exact versions for reproducibility. Update intentionally — never let
+# pip float these. Every import used anywhere in this project must appear here.
+#
+# Standard adopted from NEVO's requirements.txt. The defect NOT inherited:
+# AreaPulse's train_spam_model.py imports pandas and scikit-learn and pins
+# neither, so its model cannot be reproducibly retrained.
+#
+# Nothing is added here without asking. See CLAUDE.md, "Do not go wild on your own".
+# Python 3.13.14. Every pin below has a Windows wheel for 3.13.
+
+# ── Web ──────────────────────────────────────────────────────────────────────
+Flask==3.1.1
+Werkzeug==3.1.3
+
+# ── ORM and migrations ───────────────────────────────────────────────────────
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.41
+Flask-Migrate==4.1.0
+alembic==1.16.1
+
+# ── Postgres, geo, vector ────────────────────────────────────────────────────
+psycopg2-binary==2.9.10
+GeoAlchemy2==0.17.1
+pgvector==0.4.1
+
+# ── AI ───────────────────────────────────────────────────────────────────────
+# cohere: embeddings via ClientV2, output_dimension=1024 (decision 31).
+cohere==5.15.0
+# groq: drafts the challenge statement only (decision 25).
+groq==0.29.0
+
+# ── Auth ─────────────────────────────────────────────────────────────────────
+PyJWT==2.8.0
+bcrypt==4.1.3
+
+# ── Serving (Render) ─────────────────────────────────────────────────────────
+# Installs on Windows but does not run there; it is the Render entrypoint only.
+gunicorn==23.0.0

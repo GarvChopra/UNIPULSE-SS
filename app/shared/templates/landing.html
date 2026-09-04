@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}UniPulse — From Local Problems to Lasting Solutions{% endblock %}
+{% block page_class %}page--full{% endblock %}
+
+{% block content %}
+<section class="lhero">
+  <div class="lhero__body">
+    <span class="lhero__eyebrow">Better campuses, happier communities</span>
+    <h1>Real problems. Real solutions. <span class="g">Stronger communities.</span></h1>
+    <p class="lhero__lead">A platform where people report the problems around them, and universities turn the ones that keep coming back into student research, innovation and action.</p>
+    <div class="lhero__cta">
+      <a class="btn" href="{{ url_for('shared.register') }}">{{ icon("plus") }} Report a problem</a>
+      <a class="btn btn--ghost" href="{{ url_for('shared.sign_in_page') }}">Explore challenges</a>
+    </div>
+  </div>
+  <div class="lhero__art">
+    <img class="lhero__campus" src="{{ url_for('static', filename='img/hero-campus.png') }}" alt="" aria-hidden="true">
+  </div>
+</section>
+
+<div class="stat-grid">
+  <div class="stat"><span class="stat__ic">{{ icon("file-text") }}</span><div><div class="stat__n">{{ stats.problems }}</div><div class="stat__l">Problems reported</div></div></div>
+  <div class="stat"><span class="stat__ic">{{ icon("flask") }}</span><div><div class="stat__n">{{ stats.challenges }}</div><div class="stat__l">Research challenges</div></div></div>
+  <div class="stat"><span class="stat__ic">{{ icon("building") }}</span><div><div class="stat__n">{{ stats.institutions }}</div><div class="stat__l">Partner institutions</div></div></div>
+  <div class="stat"><span class="stat__ic">{{ icon("users") }}</span><div><div class="stat__n">{{ stats.projects }}</div><div class="stat__l">Student projects</div></div></div>
+  <div class="stat"><span class="stat__ic">{{ icon("flag") }}</span><div><div class="stat__n">{{ stats.pilots }}</div><div class="stat__l">Selected for a pilot</div></div></div>
+</div>
+
+<div class="landing-grid">
+  <div>
+    <h2 id="who">Who are you?</h2>
+    <p class="lede" style="margin-top:6px;margin-bottom:0">Different goals. A shared future.</p>
+    <div class="who-grid">
+      <div class="who-card who-card--citizen">
+        <span class="who-card__ic">{{ icon("users") }}</span>
+        <h3>I am a Citizen</h3>
+        <p>Report problems where you live, track what happens to them, and see the change in your area.</p>
+        <a class="btn" href="{{ url_for('shared.register') }}">Create an account {{ icon("arrow-right") }}</a>
+      </div>
+      <div class="who-card who-card--uni">
+        <span class="who-card__ic">{{ icon("grad-cap") }}</span>
+        <h3>I am from a University</h3>
+        <p>Work on real problems from your region, form student teams, and follow projects through to impact.</p>
+        <a class="btn btn--uni" href="{{ url_for('shared.sign_in_page') }}">Sign in {{ icon("arrow-right") }}</a>
+      </div>
+    </div>
+
+    <h2 style="margin-top:38px" id="how">How it works</h2>
+    <div class="how-grid">
+      <div class="how-card">
+        <span class="how-card__ic how-card__ic--g">{{ icon("flag") }}</span>
+        <h3>People report it</h3>
+        <p>Anyone reports a problem in their own words — English, हिंदी or Hinglish. Every report is kept.</p>
+      </div>
+      <div class="how-card">
+        <span class="how-card__ic how-card__ic--b">{{ icon("layers") }}</span>
+        <h3>Patterns are found</h3>
+        <p>When the same problem keeps coming back, it is raised as a research challenge — with the reason shown.</p>
+      </div>
+      <div class="how-card">
+        <span class="how-card__ic how-card__ic--b">{{ icon("grad-cap") }}</span>
+        <h3>Universities take it on</h3>
+        <p>Routed to the colleges that fit it. Student teams propose, build and are followed to an outcome.</p>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="rail-card">
+      <div class="rail-card__h">Settings this build runs with</div>
+      {% for label, value in settings %}
+      <div class="rail-row">
+        <span class="rail-row__k">{{ label }}</span>
+        {% if value is none %}<span class="rail-row__v rail-row__v--none">not set</span>
+        {% else %}<span class="rail-row__v">{{ value }}</span>{% endif %}
+      </div>
+      {% endfor %}
+      <p class="rail-note">Every rule the platform runs on is shown, not hidden — so a decision reads as policy, never as magic.</p>
+    </div>
+    <div class="rail-card">
+      <div class="rail-card__h">Trust signal weights</div>
+      {% for name, weight in weights %}
+      <div class="rail-row">
+        <span class="rail-row__k">{{ name.replace('_',' ') }}</span>
+        <span class="rail-row__v">{{ '%.2f'|format(weight) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

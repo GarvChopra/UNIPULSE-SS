@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Proposal · UniPulse{% endblock %}
+{% block page_class %}{% endblock %}
+
+{% block purpose %}<p class="purpose">Your proposal</p>{% endblock %}
+
+{% block content %}
+<a class="backlink" href="{{ url_for('university.detail', challenge_id=challenge.id) }}">{{ icon("arrow-left") }} Back to the challenge</a>
+
+<h1>{{ 'Edit your proposal' if proposal else 'Propose an approach' }}</h1>
+
+{% if notice %}<p class="notice">{{ notice }}</p>{% endif %}
+
+<div class="card card--tint">
+  <span class="label">The challenge</span>
+  <p class="small" style="margin:6px 0 0">{{ challenge.statement|truncate(240) }}</p>
+</div>
+
+<p class="lede">
+  {% if proposal %}Written once, edited in place — there is no second copy to keep in sync.
+  {% else %}Say what you propose to do and what you are still missing. Both are read by whoever compares this challenge's proposals, and the gaps are also what an industry partner is matched against.{% endif %}
+</p>
+
+<div class="card">
+  <form class="form" method="post" style="max-width:none">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="title">A short title for your approach</label>
+      <input id="title" name="title" type="text" maxlength="300" required value="{{ proposal.title if proposal else '' }}">
+    </div>
+    <div class="field">
+      <label for="body">What you propose to do</label>
+      <textarea id="body" name="body" rows="8" required>{{ proposal.body if proposal else '' }}</textarea>
+    </div>
+    <div class="field">
+      <label for="declared_gaps">What you do not have yet</label>
+      <textarea id="declared_gaps" name="declared_gaps" rows="3">{{ proposal.declared_gaps if proposal else '' }}</textarea>
+      <span class="field__hint">Hardware, field testing, funding — anything missing. A well-specified gap is a matching input for an industry partner, not a weakness.</span>
+    </div>
+    <button class="btn" type="submit">{{ icon("check") }} {{ 'Save changes' if proposal else 'Send this proposal' }}</button>
+  </form>
+</div>
+
+{% if proposal %}
+<p class="stack-top"><a class="btn btn--ghost" href="{{ url_for('university.team', challenge_id=challenge.id) }}">Continue to team formation {{ icon("arrow-right") }}</a></p>
+{% endif %}
+{% endblock %}

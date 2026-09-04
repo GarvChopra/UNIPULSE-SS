@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Sign in · UniPulse{% endblock %}
+{% block page_class %}page--full{% endblock %}
+
+{% block content %}
+{% if notice %}<p class="notice" style="max-width:1160px;margin:16px auto 0">{{ notice }}</p>{% endif %}
+
+<div class="auth">
+  <div class="auth__form">
+    <span class="auth__eyebrow">Welcome back</span>
+    <h1>Sign in to <span class="g">UniPulse</span></h1>
+    <p class="auth__sub">Sign in to report a problem, or to work on one.</p>
+
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <label class="auth__label" for="email">Email address</label>
+      <div class="auth__field">
+        {{ icon("mail", "ic--lead") }}
+        <input id="email" name="email" type="email" autocomplete="email" required
+               placeholder="you@example.com" value="{{ email or '' }}">
+      </div>
+
+      <label class="auth__label" for="password">Password</label>
+      <div class="auth__field">
+        {{ icon("lock", "ic--lead") }}
+        <input id="password" name="password" type="password" autocomplete="current-password" required
+               placeholder="Enter your password">
+        <button type="button" class="auth__eye" data-eye="password" aria-label="Show password">{{ icon("eye") }}</button>
+      </div>
+
+      <button class="btn auth__submit" type="submit">Sign In {{ icon("arrow-right") }}</button>
+    </form>
+
+    <p class="auth__foot">
+      New here? <a href="{{ url_for('shared.register') }}">Create an account</a> to report a problem.
+      Colleges, companies and government departments are set up in advance.
+    </p>
+  </div>
+
+  <div class="auth__side">
+    <span class="auth__side-script">Small reports, big change</span>
+    <h2>From local problems to lasting solutions</h2>
+    <p>People report the problems around them. Universities turn them into real solutions, backed by students, research, innovation and action.</p>
+    <div class="auth__pills">
+      <span class="auth__pill">{{ icon("users") }} Citizens</span>
+      <span class="auth__pill">{{ icon("grad-cap") }} Universities</span>
+      <span class="auth__pill">{{ icon("building") }} Government</span>
+    </div>
+    <img class="auth__skyline" src="{{ url_for('static', filename='img/auth-skyline.png') }}" alt="" aria-hidden="true">
+  </div>
+</div>
+{% endblock %}

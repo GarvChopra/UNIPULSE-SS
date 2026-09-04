@@ -17,8 +17,18 @@ venv/
 node_modules/
 
 # Uploads / generated media
-app/static/uploads/
+app/static/uploads/*
 !app/static/uploads/.gitkeep
+
+# VENDORED LIBRARY ASSETS ARE CODE AND MUST STAY TRACKED.
+# app/static/vendor/ holds Leaflet 1.9.4 (MIT), vendored deliberately so the map
+# JavaScript never fetches from a CDN at demo time. Its marker PNGs are part of
+# the library, not media: ignore them and a fresh clone renders a map with
+# invisible pins and no error. This negation exists because the "only code is
+# pushed" block below ignores whole file types, and a later *.png rule would
+# silently break it - the same shape as the uploads/.gitkeep bug at step 1.
+!app/static/vendor/
+!app/static/vendor/**
 
 # OS / editor
 .DS_Store
@@ -63,3 +73,24 @@ jharkhand-data/
 
 # Demo seed data (GL Bajaj capability profiles, seeded reports)
 demo-data/
+
+# Tool-generated planning artefacts — never ours, never pushed.
+# The roadmap is CLAUDE.md; see "Use the parts, never the flow".
+.planning/
+PROJECT.md
+ROADMAP.md
+gsd-file-manifest.json
+
+# impeccable (pbakaus/impeccable), if it is ever installed. Its `init` and
+# `document` commands write these, and both are a second source of truth
+# competing with CLAUDE.md — the exact failure "Use the parts, never the flow"
+# exists to prevent. Pre-ignored per the standing rule: a tool that creates a
+# non-code artefact needs its pattern here FIRST. Use only critique/audit/polish.
+PRODUCT.md
+DESIGN.md
+.impeccable/
+
+# task-observer (rebelytics), if it is ever installed. Same reason — its
+# observation logs and skill candidates are process capture, not code.
+observations/
+.task-observer/

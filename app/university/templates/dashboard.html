@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ 'My work' if user.role == 'student' else ('My students' if user.role == 'faculty' and tab == 'mentees' else ('Projects I mentor' if user.role == 'faculty' else 'Teams & projects')) }} · UniPulse{% endblock %}
+{% block page_class %}page--full page--fill{% endblock %}
+
+{% block purpose %}{% if user.role != 'faculty' %}<p class="purpose">
+  {% if user.role == 'student' %}Your work{% else %}Your college{% endif %}
+</p>{% endif %}{% endblock %}
+
+{% block content %}
+
+{# ══ FACULTY ═══════════════════════════════════════════════════════════ #}
+{% if user.role == 'faculty' %}
+<div class="split">
+  {% if tab != 'mentees' %}<img class="faculty-leaf" src="{{ url_for('static', filename='img/leaf-corner.png') }}" alt="" aria-hidden="true">{% endif %}
+  <div>
+    <p class="purpose">Your students</p>
+    <h1 style="margin:2px 0 14px">{{ 'The students you mentor' if tab == 'mentees' else 'Projects you mentor' }}</h1>
+    <div class="chips">
+      <a class="chip" href="{{ url_for('university.dashboard', tab='mentees') }}" {{ 'aria-current=true' if tab == 'mentees' }}>{{ icon('users') }} My students</a>
+      <a class="chip" href="{{ url_for('university.dashboard', tab='projects') }}" {{ 'aria-current=true' if tab == 'projects' }}>{{ icon('folder') }} Projects I mentor</a>
+    </div>
+
+    {% if tab == 'mentees' %}
+    <p class="lede">Every student on a project you mentor, and the assessment you record for each.<br>An attestation is written once and never edited.</p>
+
+    {% if not mentees %}
+    <div class="empty"><div class="empty__icon">{{ icon("users") }}</div><div class="empty__t">No students yet</div><p>You are not the faculty mentor on any project yet. A university admin assigns you when they confirm a team.</p></div>
+    {% endif %}
+
+    {% for row in mentees %}
+    {% set figs = ['img/illus-clipboard.png', 'img/illus-laptop.png', 'img/illus-monitor.png'] %}
+    <div class="mentee-card">
+      <div class="mentee-card__main">
+        <div class="mentee-card__head">
+          <span class="avatar avatar--lg" style="background:var(--brand-soft);color:var(--brand-ink)">{{ row.student.display_name[:1]|upper }}</span>
+          <div>
+            <span class="mentee-card__name">{{ row.student.display_name }}</span>
+            <span class="small quiet" style="display:block;line-height:1.4">{{ row.capability.name }} &middot; {{ row.proposal.title }}</span>
+          </div>
+          <span class="card__spacer"></span>
+          {% if row.attestation %}<span class="badge badge--ok">{{ icon('check') }} assessed</span>{% else %}<span class="badge badge--warn">not assessed</span>{% endif %}
+        </div>
+        <p class="small" style="margin:14px 0 12px">
+          <a href="{{ url_for('university.ledger', student_id=row.student.id) }}" style="font-weight:700;color:var(--brand-ink)">Open their Learning Ledger {{ icon("arrow-right") }}</a>
+          &nbsp;&nbsp;<a href="{{ url_for('shared.project', project_id=row.project.id) }}" class="quiet">the project</a>
+        </p>
+        {% if row.attestation %}
+        <div class="quote-block" style="margin:0">{{ row.attestation.note }}</div>
+        {% else %}
+        <form class="form" method="post" action="{{ url_for('university.attest_mentee', team_member_id=row.team_member_id) }}" style="max-width:none">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="note-{{ row.team_member_id }}">What did they contribute?</label>
+            <textarea id="note-{{ row.team_member_id }}" name="note" rows="3" required
+                      placeholder="For example: designed and built the sensor housing, ran the first two field tests."></textarea>
+          </div>
+          <button class="btn btn--ghost btn--sm" type="submit">{{ icon("award") }} Record assessment</button>
+        </form>
+        {% endif %}
+      </div>
+      <img class="mentee-card__fig" src="{{ url_for('static', filename=figs[loop.index0 % 3]) }}" alt="" aria-hidden="true">
+    </div>
+    {% endfor %}
+
+    {% else %}{# faculty · projects #}
+    <p class="lede">The projects where you are the faculty mentor.</p>
+    {% if not rows %}
+    <div class="empty"><div class="empty__icon">{{ icon("folder") }}</div><div class="empty__t">Nothing yet</div><p>You are not the mentor on any project yet.</p></div>
+    {% endif %}
+    {% for row in rows %}
+    <div class="proj-card">
+      <div class="proj-card__top">
+        <span class="proj-card__ic">{{ icon("file-text") }}</span>
+        <div class="proj-card__hd">
+          <span class="proj-card__title">{{ row.proposal.title }}</span>
+          <span class="small quiet" style="display:block">{{ row.challenge.statement|truncate(90) if row.challenge else 'Challenge not found' }}</span>
+        </div>
+        {% if row.project and row.project.selected_for_pilot_at %}<span class="badge badge--ok">{{ icon('award') }} pilot</span>
+        {% elif row.project and row.project.status == 'completed' %}<span class="badge badge--ok">completed</span>
+        {% elif row.project %}<span class="badge badge--progress">&bull; In progress</span>
+        {% else %}<span class="badge badge--warn">team forming</span>{% endif %}
+      </div>
+      {% if row.project %}
+      {% set pct = (row.milestones_done / row.milestones_total * 100)|round if row.milestones_total else 0 %}
+      <div class="progress"><span class="progress__fill" style="width:{{ pct }}%"></span></div>
+      <div class="proj-card__foot" style="border:0;padding-top:8px;display:flex;gap:18px;align-items:center">
+        <span class="small quiet">{{ row.milestones_done }} of {{ row.milestones_total }} milestones done</span>
+        <span class="small quiet">&bull;</span>
+        <a href="{{ url_for('shared.project', project_id=row.project.id) }}">Open the project {{ icon("arrow-right") }}</a>
+      </div>
+      {% else %}
+      <p class="small quiet" style="margin:12px 0 0">Waiting for the Innovation Cell to confirm the team.
+        <a href="{{ url_for('university.detail', challenge_id=row.proposal.challenge_id) }}">See the challenge</a>.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="split__aside">
+    {% if tab == 'mentees' %}
+    <img class="rail-hero" src="{{ url_for('static', filename='img/mentor-hero.png') }}" alt="" aria-hidden="true">
+    <div class="rail-illus rail-illus--tint">
+      <span class="rail-illus__script">Real learning, real impact</span>
+      <p>A proposal that never gets built is still a completed learning outcome — under Smart Education, that is not waste. Every team's learning ledger is generated, selected for a pilot or not.</p>
+      <img class="rail-illus__img" src="{{ url_for('static', filename='img/rail-scene-mid.png') }}" alt="" aria-hidden="true">
+    </div>
+    {% if mentees %}
+    {% set assessed = mentees | selectattr('attestation') | list | length %}
+    <div class="rail-card">
+      <span class="label">At a glance</span>
+      <div class="glance">
+        <div class="glance__row"><span class="glance__ic">{{ icon("users") }}</span><span><span class="glance__n">{{ mentees|length }}</span><span class="glance__l">Students mentored</span></span></div>
+        <div class="glance__row"><span class="glance__ic">{{ icon("file-text") }}</span><span><span class="glance__n">{{ assessed }}</span><span class="glance__l">Assessed</span></span></div>
+        <div class="glance__row"><span class="glance__ic">{{ icon("clock") }}</span><span><span class="glance__n">{{ mentees|length - assessed }}</span><span class="glance__l">Awaiting assessment</span></span></div>
+      </div>
+    </div>
+    {% endif %}
+    <div class="rail-card">
+      <span class="rail-card__script">Mentoring made simple</span>
+      <div class="ms-step">{{ icon("edit") }}<span><strong>Review students' contributions</strong><span>Check what they have worked on.</span></span></div>
+      <div class="ms-step">{{ icon("list") }}<span><strong>Record assessment</strong><span>Add your attestation once completed.</span></span></div>
+      <div class="ms-step">{{ icon("target") }}<span><strong>Learning gets recognized</strong><span>Learning ledgers are always generated.</span></span></div>
+    </div>
+    {% else %}
+    <div class="rail-illus rail-illus--uni">
+      <span class="rail-illus__script">Real learning, real impact</span>
+      <span class="rail-illus__rule"></span>
+      <p>A proposal that never gets built is still a completed learning outcome — under Smart Education, that is not waste. Every team's learning ledger is generated, selected for a pilot or not.</p>
+      <img class="rail-illus__img" src="{{ url_for('static', filename='img/rail-scene-mid.png') }}" alt="" aria-hidden="true">
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ══ UNIVERSITY ADMIN ═════════════════════════════════════════════════ #}
+{% elif user.role == 'university_admin' %}
+<h1>Teams &amp; <span class="u">projects</span></h1>
+<p class="lede" style="margin-top:-2px">Track every proposal your college has sent, and see how the work is progressing.</p>
+
+{% if to_accept %}
+<div class="notice-banner">
+  <span class="notice-banner__ic">{{ icon("file-text") }}</span>
+  <div class="notice-banner__b">
+    <strong>{{ to_accept }} challenge{{ '' if to_accept == 1 else 's' }} your college has not entered a team for</strong>
+    <span>Review them and accept the ones that fit your departments — accepting opens each one up for a proposal.</span>
+  </div>
+  <a class="btn" href="{{ url_for('university.board') }}">{{ icon("target") }} Review challenges</a>
+</div>
+{% endif %}
+
+<div class="split">
+  <div>
+    <h2 style="font-size:19px;margin:8px 0 12px">Your proposals</h2>
+    {% if not rows %}
+    <div class="empty"><div class="empty__icon">{{ icon("folder") }}</div><div class="empty__t">Nothing yet</div>
+      <p>Your college has not sent a proposal for any challenge. Open the <a href="{{ url_for('university.board') }}">challenge board</a> to accept one.</p></div>
+    {% endif %}
+    {% for row in rows %}
+    <div class="proj-card">
+      <div class="proj-card__top">
+        <span class="proj-card__ic">{{ icon("building") }}</span>
+        <div class="proj-card__hd">
+          <span class="proj-card__title">{{ row.proposal.title }}</span>
+          <span class="small quiet" style="display:block">{{ row.challenge.statement|truncate(90) if row.challenge else 'Challenge not found' }}</span>
+        </div>
+        {% if row.project and row.project.selected_for_pilot_at %}<span class="badge badge--ok">{{ icon('award') }} pilot</span>
+        {% elif row.project and row.project.status == 'completed' %}<span class="badge badge--ok">completed</span>
+        {% elif row.project %}<span class="badge badge--progress">&bull; In progress</span>
+        {% else %}<span class="badge badge--warn">team forming</span>{% endif %}
+      </div>
+      {% if row.project %}
+      {% set pct = (row.milestones_done / row.milestones_total * 100)|round if row.milestones_total else 0 %}
+      <div class="progress"><span class="progress__fill" style="width:{{ pct }}%"></span></div>
+      <div class="proj-card__meta">
+        <span>{{ icon("check-circle") }} {{ row.milestones_done }} of {{ row.milestones_total }} milestones done</span>
+        <span>{{ icon("clock") }} Started {{ row.project.created_at.strftime('%d %b %Y') }}</span>
+      </div>
+      <div class="proj-card__foot"><a href="{{ url_for('shared.project', project_id=row.project.id) }}">Open the project {{ icon("arrow-right") }}</a></div>
+      {% else %}
+      <p class="small quiet" style="margin:12px 0 0">No team confirmed yet.
+        <a href="{{ url_for('university.team', challenge_id=row.proposal.challenge_id) }}">Continue team formation</a>.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="split__aside">
+    <div class="rail-card">
+      <span class="label">Admin actions</span>
+      <a class="btn btn--ghost btn--sm btn--block" href="{{ url_for('university.board') }}" style="margin-top:6px">{{ icon("target") }} Challenges to accept</a>
+      <a class="btn btn--ghost btn--sm btn--block" href="{{ url_for('university.accreditation_report') }}" style="margin-top:6px">{{ icon("award") }} Generate the NBA / IIC report</a>
+    </div>
+    <div class="rail-illus rail-illus--tint">
+      <span class="rail-illus__script">Real learning, real impact</span>
+      <p>A proposal that never gets built is still a completed learning outcome — under Smart Education, that is not waste. Every team's Learning Ledger is generated, selected for a pilot or not.</p>
+      <img class="rail-illus__img" src="{{ url_for('static', filename='img/rail-scene-mid.png') }}" alt="" aria-hidden="true">
+    </div>
+    <div class="rail-card">
+      <span class="label">Overview</span>
+      <div class="impact-grid" style="grid-template-columns:repeat(3,1fr);margin-top:8px">
+        <div class="impact-stat" style="flex-direction:column;gap:6px"><span class="impact-stat__ic">{{ icon("file-text") }}</span><span><span class="impact-stat__n">{{ rows|selectattr('project')|list|length }}</span><span class="impact-stat__l">Active projects</span></span></div>
+        <div class="impact-stat" style="flex-direction:column;gap:6px"><span class="impact-stat__ic">{{ icon("check-circle") }}</span><span><span class="impact-stat__n">{{ rows|selectattr('project')|sum(attribute='milestones_done') }}</span><span class="impact-stat__l">Milestones done</span></span></div>
+        <div class="impact-stat" style="flex-direction:column;gap:6px"><span class="impact-stat__ic">{{ icon("folder") }}</span><span><span class="impact-stat__n">{{ rows|length }}</span><span class="impact-stat__l">Proposals</span></span></div>
+      </div>
+      <a class="btn--link" style="margin-top:14px;display:inline-flex" href="{{ url_for('university.accreditation_report') }}">View all projects {{ icon("arrow-right") }}</a>
+    </div>
+  </div>
+</div>
+
+{# ══ STUDENT ══════════════════════════════════════════════════════════ #}
+{% else %}
+<h1>My work</h1>
+<p class="lede">The project or projects you are on a team for. Milestones, deliverables and messages are yours to update.</p>
+
+<div class="split">
+  <div>
+    {% if not rows %}
+    <div class="empty"><div class="empty__icon">{{ icon("folder") }}</div><div class="empty__t">Nothing yet</div>
+      <p>You have not been added to a team yet. Browse the <a href="{{ url_for('university.board') }}">challenges</a> your college could work on.</p></div>
+    {% endif %}
+    {% for row in rows %}
+    <div class="proj-card">
+      <div class="proj-card__top">
+        <span class="proj-card__ic">{{ icon("file-text") }}</span>
+        <div class="proj-card__hd">
+          <span class="proj-card__title">{{ row.proposal.title }}</span>
+          <span class="small quiet" style="display:block">{{ row.challenge.statement|truncate(90) if row.challenge else 'Challenge not found' }}</span>
+        </div>
+        {% if row.project and row.project.selected_for_pilot_at %}<span class="badge badge--ok">{{ icon('award') }} pilot</span>
+        {% elif row.project and row.project.status == 'completed' %}<span class="badge badge--ok">completed</span>
+        {% elif row.project %}<span class="badge badge--progress">&bull; In progress</span>
+        {% else %}<span class="badge badge--warn">team forming</span>{% endif %}
+      </div>
+      {% if row.project %}
+      {% set pct = (row.milestones_done / row.milestones_total * 100)|round if row.milestones_total else 0 %}
+      <div class="progress"><span class="progress__fill" style="width:{{ pct }}%"></span></div>
+      <div class="proj-card__foot"><a href="{{ url_for('shared.project', project_id=row.project.id) }}">Open your project {{ icon("arrow-right") }}</a></div>
+      {% else %}
+      <p class="small quiet" style="margin:12px 0 0">Waiting for the Innovation Cell to confirm the team.
+        <a href="{{ url_for('university.detail', challenge_id=row.proposal.challenge_id) }}">See the challenge</a>.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="split__aside">
+    <div class="rail-card">
+      <span class="label">You</span>
+      <a class="btn btn--ghost btn--sm btn--block" href="{{ url_for('university.ledger', student_id=user.id) }}" style="margin-top:6px">{{ icon("book") }} Your Learning Ledger</a>
+      <a class="btn btn--ghost btn--sm btn--block" href="{{ url_for('university.board') }}" style="margin-top:6px">{{ icon("target") }} Browse challenges</a>
+    </div>
+    <div class="rail-illus rail-illus--tint">
+      <span class="rail-illus__script">Real learning, real impact</span>
+      <p>A proposal that never gets built is still a completed learning outcome — under Smart Education, that is not waste.</p>
+      <img class="rail-illus__img" src="{{ url_for('static', filename='img/rail-scene-mid.png') }}" alt="" aria-hidden="true">
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

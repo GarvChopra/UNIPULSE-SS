@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ code }} · UniPulse{% endblock %}
+{% block purpose %}<p class="purpose">{{ code }}</p>{% endblock %}
+
+{% block content %}
+<div class="empty" style="max-width:560px;margin:40px auto">
+  <div class="empty__icon">{{ icon(icon_name or "alert") }}</div>
+  <div class="empty__t">{{ heading }}</div>
+  <p>{{ message }}</p>
+  <p style="margin-top:16px">
+    <a class="btn" href="{{ url_for('shared.index') }}">{{ icon("arrow-left") }} Back to the start</a>
+  </p>
+</div>
+{% endblock %}

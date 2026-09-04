@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+
+{% block title %}Report a problem · UniPulse{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}<p class="purpose purpose--arrow">{{ icon("arrow-right") }} Report a problem</p>{% endblock %}
+
+{% block content %}
+<h1 class="submit-h1">Tell us about a problem where <span class="g">you live</span></h1>
+<p class="lede">
+  Write it in your own words — English, हिंदी or Hinglish are all read the same way.<br>
+  Every report is kept private, and you never have to be the first or the only one.
+</p>
+
+{% if notice %}<p class="notice">{{ notice }}</p>{% endif %}
+
+<div class="stepper" aria-hidden="true">
+  <span class="stepper__step stepper__step--active"><span class="stepper__n">1</span><span>Describe</span></span>
+  <span class="stepper__bar"></span>
+  <span class="stepper__step"><span class="stepper__n">2</span><span>Location</span></span>
+  <span class="stepper__bar"></span>
+  <span class="stepper__step"><span class="stepper__n">3</span><span>Proof</span></span>
+  <span class="stepper__bar"></span>
+  <span class="stepper__step"><span class="stepper__n">4</span><span>Send</span></span>
+</div>
+
+<div class="form-layout">
+<form class="form" method="post" enctype="multipart/form-data" style="max-width:none">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="card">
+    <span class="label">1. Describe the problem</span>
+    <div class="field">
+      <label for="raw_text">What is the problem? <span class="field__count" data-count></span></label>
+      <textarea id="raw_text" name="raw_text" rows="5" maxlength="4000" required
+                placeholder="For example: the wall of the government primary school has cracks and parents are afraid to send their children."></textarea>
+      <span class="field__hint">What you write here is never edited or overwritten by anyone.</span>
+    </div>
+    <div class="field">
+      <label for="language">Which language did you write in?</label>
+      <select id="language" name="language">
+        {% for code, label in languages %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="label">2. Where is it?</span>
+    <div class="field">
+      <label for="region_id">Choose the area</label>
+      <span class="select-wrap">{{ icon("pin", "select-wrap__ic") }}
+        <select id="region_id" name="region_id" required class="select-wrap__el">
+          <option value="">Choose a place</option>
+          {% for region in regions %}<option value="{{ region.id }}">{{ region.name }}</option>{% endfor %}
+        </select>
+      </span>
+      <span class="field__hint">Loaded from the region data, not written into the software — which is how the same screens work for a different state.</span>
+    </div>
+    <div class="field">
+      <label>Point to the exact spot <span class="quiet" style="font-weight:400">(optional)</span></label>
+      {% if centre %}
+      <div class="picker-map" data-map="pick"
+           data-fallback-lat="{{ '%.6f'|format(centre[0]) }}"
+           data-fallback-lng="{{ '%.6f'|format(centre[1]) }}"
+           data-tiles="{{ tiles.url }}"
+           data-attribution="{{ tiles.attribution }}"
+           data-icons="{{ url_for('static', filename='vendor/leaflet/images/') }}"></div>
+      {% endif %}
+      <p id="map-said" class="field__hint">Tap the map to place a pin, or type the numbers below.</p>
+      <div class="two-up">
+        <span class="select-wrap">{{ icon("pin", "select-wrap__ic") }}
+          <input class="select-wrap__el" id="latitude" name="latitude" type="text" inputmode="decimal"
+                 placeholder="Latitude, e.g. 28.474400" autocomplete="off" aria-label="Latitude">
+        </span>
+        <span class="select-wrap">{{ icon("pin", "select-wrap__ic") }}
+          <input class="select-wrap__el" id="longitude" name="longitude" type="text" inputmode="decimal"
+                 placeholder="Longitude, e.g. 77.504000" autocomplete="off" aria-label="Longitude">
+        </span>
+      </div>
+      <p id="locate-host" class="stack-tight"></p>
+      <span class="field__hint">Leave this blank if you would rather not. Your report is accepted either way.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="label">3. Add proof, if you have any</span>
+    <p class="small quiet" style="margin-top:0">
+      All optional. A report with no photograph is still accepted; it simply counts a little
+      less towards how trustworthy the report looks — and the screen says so.
+    </p>
+    <div class="field file-field">
+      <label for="photo">A photograph</label>
+      <span class="file-field__row">{{ icon("edit", "file-field__ic") }}<input id="photo" name="photo" type="file" accept="image/*"></span>
+    </div>
+    <div class="field file-field">
+      <label for="media">A video</label>
+      <span class="file-field__row">{{ icon("message", "file-field__ic") }}<input id="media" name="media" type="file" accept="video/*"></span>
+    </div>
+    <div class="field file-field">
+      <label for="document">A document</label>
+      <span class="file-field__row">{{ icon("file-text", "file-field__ic") }}<input id="document" name="document" type="file" accept=".pdf,.doc,.docx,.txt"></span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" type="submit">{{ icon("arrow-right") }} Send this report</button>
+    <a class="btn btn--ghost" href="{{ url_for('citizen.report_list') }}">Cancel</a>
+  </div>
+</form>
+
+<aside class="form-aside">
+  <div class="vtip-card">
+    <h3>Your voice matters</h3>
+    <div class="vtip"><span class="vtip__ic">{{ icon("edit") }}</span><p>Write naturally. You can add details, dates, or how this <strong>affects people</strong> — it all helps the platform understand the problem.</p></div>
+    <div class="vtip"><span class="vtip__ic">{{ icon("users") }}</span><p><strong>Reported by citizens.</strong> Read by universities. Built into solutions for stronger communities.</p></div>
+    <div class="vtip"><span class="vtip__ic">{{ icon("chart") }}</span><p>You will be told when your report is confirmed by others, raised as a challenge, taken up by a college, or selected for a pilot.</p></div>
+  </div>
+
+  <div class="rail-card">
+    <div class="info-card__h" style="margin-bottom:8px"><span class="info-card__ic">{{ icon("target") }}</span>
+      <strong style="color:var(--navy);font-size:14px">Real problems &nbsp;&rarr;&nbsp; Real change</strong></div>
+    <p class="small quiet" style="margin:0">Every report is a step towards a cleaner, safer and better community.</p>
+  </div>
+
+  <img class="submit-fig" src="{{ url_for('static', filename='img/report-hero.png') }}" alt="" aria-hidden="true">
+</aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}" defer></script>
+{% endblock %}

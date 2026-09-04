@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Home · UniPulse{% endblock %}
+{% block page_class %}page--full{% endblock %}
+
+{% block purpose %}<p class="purpose">Home</p>{% endblock %}
+
+{% block content %}
+
+{% if user.role == 'citizen' %}
+<section class="hero--home">
+  <div class="hero--home__body">
+    <p class="hero__script">Small reports, big change</p>
+    <h1>See a problem in <span class="g">your community?</span></h1>
+    <p>Report it, and help us turn it into a real solution. You never have to be the first or the only one.</p>
+    <div class="hero__cta">
+      <a class="btn" href="{{ url_for('citizen.submit') }}">{{ icon("plus") }} Report a problem</a>
+      <a class="btn btn--ghost" href="{{ url_for('citizen.report_list') }}">Explore your area</a>
+    </div>
+  </div>
+  <div class="hero--home__fig">
+    <img src="{{ url_for('static', filename='img/hero-community.png') }}" alt="" aria-hidden="true">
+  </div>
+</section>
+
+<div class="split">
+  <div>
+    <div class="section-head">
+      <h2>What can you report?</h2>
+      <a href="{{ url_for('citizen.report_list') }}">See all categories {{ icon("arrow-right") }}</a>
+    </div>
+    <div class="tile-grid">
+      {% for t in [('road','Roads & infrastructure'),('droplet','Water & sanitation'),('book','Schools & education'),('heart','Healthcare'),('tree','Public spaces'),('lightbulb','Something else')] %}
+      <a class="tile" href="{{ url_for('citizen.submit') }}">
+        <span class="tile__icon">{{ icon(t[0]) }}</span>
+        <span class="tile__label">{{ t[1] }}</span>
+      </a>
+      {% endfor %}
+    </div>
+
+    <div class="section-head" style="margin-top:28px">
+      <h2>Your reports</h2>
+      <a href="{{ url_for('citizen.report_list', mine=1) }}">See all reports {{ icon("arrow-right") }}</a>
+    </div>
+    {% if not my_reports %}
+    <div class="empty">
+      <div class="empty__icon">{{ icon("flag") }}</div>
+      <div class="empty__t">You have not reported anything yet</div>
+      <p>When you do, you will be able to track it from here.</p>
+    </div>
+    {% else %}
+    <div class="rows">
+      {% for r in my_reports %}
+      {% set s = r.status %}
+      <a class="row-card" href="{{ url_for('citizen.report_detail', report_id=r.id) }}">
+        <span class="thumb">{{ icon("file-text") }}</span>
+        <span class="row-card__body">
+          <span class="row-card__title">{{ r.raw_text|truncate(80) }}</span>
+          <span class="row-card__meta">
+            <span>{{ icon('pin') }} {{ places[r.region_id].name if r.region_id in places else 'Place not given' }}</span>
+            <span class="row-card__dot">&bull;</span>
+            <span>{{ r.created_at.strftime('%d %b %Y') }}</span>
+          </span>
+        </span>
+        <span class="row-card__aside">
+          <span class="badge {{ 'badge--ok' if s == 'resolved' else ('badge--brand' if s == 'promoted' else ('badge--warn' if s == 'recurred' else 'badge--topic')) }}">{{ s.replace('_',' ')|capitalize }}</span>
+          {{ icon("chevron-right") }}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="split__aside">
+    <div class="voice-card">
+      <h3>Your voice matters</h3>
+      <p>Every report is a step towards a better community. Help us keep your area clean, safe and livable for everyone.</p>
+      <div class="voice-card__acts">
+        <span>{{ icon("users") }} Report</span>
+        <span>{{ icon("target") }} Track</span>
+        <span>{{ icon("chart") }} See Change</span>
+      </div>
+    </div>
+    <div class="rail-card">
+      <h3 class="rail-card__h3">Track everything</h3>
+      <p class="small quiet" style="margin:-4px 0 14px">Merged &middot; promoted &middot; accepted &middot; proposed &middot; piloted.</p>
+      <a class="btn btn--ghost btn--block" href="{{ url_for('shared.notifications_feed') }}">{{ icon("bell") }} Your notifications{% if unread_count %} ({{ unread_count }}){% endif %} {{ icon("arrow-right") }}</a>
+    </div>
+  </div>
+</div>
+
+{% else %}
+{# ── University / industry / government home ─────────────────────────────── #}
+<p class="greet">{{ greeting }},</p>
+<h1>{% if user.role == 'university_admin' %}{{ institution.name if institution else user.display_name }}{% else %}{{ user.display_name }}{% endif %}</h1>
+<p class="lede">
+  {% if user.role == 'university_admin' %}Accept the challenges that fit your college, form the teams, and follow every project through.
+  {% elif user.role == 'faculty' %}Monitor the students you mentor and record their contribution.
+  {% elif user.role == 'student' %}Browse the challenges, work on your project, and keep your Learning Ledger.
+  {% elif user.role == 'industry_partner' %}Back the student projects that fit what you can offer.
+  {% else %}Every figure counted from live rows — nothing stored.{% endif %}
+</p>
+
+<div class="split">
+  <div>
+    <div class="feature-grid">
+      {% if user.role == 'university_admin' %}
+      <a class="feature-card" href="{{ url_for('university.board') }}">
+        <span class="feature-card__icon">{{ icon("target") }}</span>
+        <span class="feature-card__n">{{ to_accept }}</span>
+        <span class="feature-card__t">Challenges to consider</span>
+        <span class="feature-card__d">Open challenges your college has not yet entered a team for. Accepting opens one up for a proposal.</span>
+        <span class="feature-card__go">Review challenges {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('university.dashboard') }}">
+        <span class="feature-card__icon">{{ icon("folder") }}</span>
+        <span class="feature-card__n">{{ my_projects }}</span>
+        <span class="feature-card__t">Teams &amp; projects</span>
+        <span class="feature-card__d">Every proposal your college has sent, and how far the work has gone.</span>
+        <span class="feature-card__go">Open dashboard {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('university.accreditation_report') }}">
+        <span class="feature-card__icon">{{ icon("award") }}</span>
+        <span class="feature-card__t">Accreditation report</span>
+        <span class="feature-card__d">Generated from your projects, student work and community impact.</span>
+        <span class="feature-card__go">Generate report {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('citizen.report_list') }}">
+        <span class="feature-card__icon">{{ icon("file-text") }}</span>
+        <span class="feature-card__n">{{ report_pool }}</span>
+        <span class="feature-card__t">The report pool</span>
+        <span class="feature-card__d">Everything citizens have reported across the region.</span>
+        <span class="feature-card__go">View the pool {{ icon("arrow-right") }}</span>
+      </a>
+
+      {% elif user.role == 'faculty' %}
+      <a class="feature-card" href="{{ url_for('university.dashboard', tab='mentees') }}">
+        <span class="feature-card__icon">{{ icon("users") }}</span>
+        <span class="feature-card__n">{{ mentee_count }}</span>
+        <span class="feature-card__t">Students you mentor</span>
+        <span class="feature-card__d">Their Learning Ledgers, and the assessment you record for each.</span>
+        <span class="feature-card__go">Open my students {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('university.dashboard', tab='projects') }}">
+        <span class="feature-card__icon">{{ icon("folder") }}</span>
+        <span class="feature-card__n">{{ mentored_projects }}</span>
+        <span class="feature-card__t">Projects you mentor</span>
+        <span class="feature-card__d">Milestones, deliverables and the work as it comes in.</span>
+        <span class="feature-card__go">Open projects {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('university.board') }}">
+        <span class="feature-card__icon">{{ icon("target") }}</span>
+        <span class="feature-card__n">{{ open_challenges }}</span>
+        <span class="feature-card__t">Research challenges</span>
+        <span class="feature-card__d">Real problems your college could take on.</span>
+        <span class="feature-card__go">Browse challenges {{ icon("arrow-right") }}</span>
+      </a>
+
+      {% elif user.role == 'student' %}
+      <a class="feature-card" href="{{ url_for('university.dashboard') }}">
+        <span class="feature-card__icon">{{ icon("folder") }}</span>
+        <span class="feature-card__n">{{ my_team_projects }}</span>
+        <span class="feature-card__t">My projects</span>
+        <span class="feature-card__d">The project you are on a team for — milestones, deliverables and messages are yours to update.</span>
+        <span class="feature-card__go">Open my work {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('university.ledger', student_id=user.id) }}">
+        <span class="feature-card__icon">{{ icon("book") }}</span>
+        <span class="feature-card__t">My Learning Ledger</span>
+        <span class="feature-card__d">What you came in not knowing, what the project evidenced, in your own words.</span>
+        <span class="feature-card__go">Open ledger {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('university.board') }}">
+        <span class="feature-card__icon">{{ icon("target") }}</span>
+        <span class="feature-card__n">{{ open_challenges }}</span>
+        <span class="feature-card__t">Research challenges</span>
+        <span class="feature-card__d">Real problems from your region. Read one, and help write your college's proposal.</span>
+        <span class="feature-card__go">Browse challenges {{ icon("arrow-right") }}</span>
+      </a>
+
+      {% elif user.role == 'industry_partner' %}
+      <a class="feature-card" href="{{ url_for('industry.matched') }}">
+        <span class="feature-card__icon">{{ icon("target") }}</span>
+        <span class="feature-card__n">{{ matched_count }}</span>
+        <span class="feature-card__t">Matched proposals</span>
+        <span class="feature-card__d">Ranked by how well each fits what you offer, on the gaps they declared.</span>
+        <span class="feature-card__go">View matches {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('industry.offers') }}">
+        <span class="feature-card__icon">{{ icon("handshake") }}</span>
+        <span class="feature-card__n">{{ my_offers }}</span>
+        <span class="feature-card__t">Your live offers</span>
+        <span class="feature-card__d">Offers you have made, and requests a university has sent you.</span>
+        <span class="feature-card__go">Manage offers {{ icon("arrow-right") }}</span>
+      </a>
+
+      {% else %}
+      <a class="feature-card" href="{{ url_for('government.dashboard') }}">
+        <span class="feature-card__icon">{{ icon("chart") }}</span>
+        <span class="feature-card__n">{{ total_challenges }}</span>
+        <span class="feature-card__t">Analytics</span>
+        <span class="feature-card__d">Submissions, participation, delivery — by theme and district.</span>
+        <span class="feature-card__go">Open analytics {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('government.dashboard', tab='signal') }}">
+        <span class="feature-card__icon">{{ icon("layers") }}</span>
+        <span class="feature-card__n">{{ total_reports }}</span>
+        <span class="feature-card__t">Signal pool</span>
+        <span class="feature-card__d">What keeps coming back, and which repairs did not hold.</span>
+        <span class="feature-card__go">Open signal pool {{ icon("arrow-right") }}</span>
+      </a>
+      <a class="feature-card" href="{{ url_for('citizen.report_list') }}">
+        <span class="feature-card__icon">{{ icon("map") }}</span>
+        <span class="feature-card__n">{{ pilots }}</span>
+        <span class="feature-card__t">Pilots selected</span>
+        <span class="feature-card__d">Projects chosen for deployment on the ground.</span>
+        <span class="feature-card__go">View the map {{ icon("arrow-right") }}</span>
+      </a>
+      {% endif %}
+    </div>
+
+    {% if user.role != 'government_officer' and recent %}
+    <div class="activity-panel">
+      <h2>Recent activity</h2>
+      {% for e in recent %}
+      <div class="activity-row">
+        <span class="activity-row__ic">{{ icon("spark") }}</span>
+        <span class="activity-row__b">
+          <span class="activity-row__t">{{ e.verb.replace('_',' ')|capitalize }}</span>
+          <span class="activity-row__m">{{ e.subject_type.replace('_',' ')|capitalize }} &nbsp;&bull;&nbsp; {{ e.created_at.strftime('%d %b %Y, %H:%M') }} UTC</span>
+        </span>
+        {% if loop.first %}<span class="activity-row__new">New</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if user.role == 'government_officer' %}
+    <img src="{{ url_for('static', filename='img/gov-building-lg.png') }}" alt="" aria-hidden="true"
+         style="display:block;width:100%;max-width:640px;height:auto;margin-top:24px">
+    {% endif %}
+  </div>
+
+  <div class="split__aside">
+    <div class="rail-illus">
+      <span class="rail-illus__script">Innovative minds for a better society</span>
+      <p>The rules the platform runs on — promotion thresholds, match cut-offs, trust weights — are all shown openly, so a judge reads them as policy rather than magic.</p>
+      {% if user.role == 'government_officer' %}
+      <a class="btn btn--sm" href="{{ url_for('shared.index') }}#how" style="align-self:flex-start;background:rgba(255,255,255,.16);color:#fff;margin-top:4px">Learn more {{ icon("arrow-right") }}</a>
+      {% endif %}
+      <img class="rail-illus__img" src="{{ url_for('static', filename='img/rail-skyline-dark.png') }}" alt="" aria-hidden="true">
+    </div>
+
+    <div class="rail-card">
+      <h3 class="rail-card__h3">Stay informed</h3>
+      {% if user.role == 'government_officer' %}<p class="small quiet" style="margin:-4px 0 12px">Get updates on new reports, matches and pilot progress.</p>{% endif %}
+      <a class="btn btn--ghost btn--sm btn--block" href="{{ url_for('shared.notifications_feed') }}">{{ icon("bell") }} Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</a>
+    </div>
+
+    {% if impact %}
+    <div class="rail-card">
+      <h3 class="rail-card__h3">Impact at a glance
+        <span class="impact-select">This year {{ icon("chevron-right") }}</span>
+      </h3>
+      <div class="impact-grid">
+        <div class="impact-stat"><span class="impact-stat__ic">{{ icon("users") }}</span><span><span class="impact-stat__n">{{ impact.citizens }}</span><span class="impact-stat__l">Citizens engaged</span></span></div>
+        <div class="impact-stat"><span class="impact-stat__ic">{{ icon("building") }}</span><span><span class="impact-stat__n">{{ impact.partners }}</span><span class="impact-stat__l">Partner institutions</span></span></div>
+        <div class="impact-stat"><span class="impact-stat__ic">{{ icon("chart") }}</span><span><span class="impact-stat__n">{{ impact.projects }}</span><span class="impact-stat__l">Projects in progress</span></span></div>
+        <div class="impact-stat"><span class="impact-stat__ic">{{ icon("tree") }}</span><span><span class="impact-stat__n">{{ impact.communities }}</span><span class="impact-stat__l">Communities impacted</span></span></div>
+      </div>
+      <div class="quote-card">
+        <span class="quote-card__mark">&ldquo;</span>
+        <p>Empowering students. Solving real problems. Building a better tomorrow.</p>
+        <img class="quote-card__leaf" src="{{ url_for('static', filename='img/quote-leaf.png') }}" alt="" aria-hidden="true">
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

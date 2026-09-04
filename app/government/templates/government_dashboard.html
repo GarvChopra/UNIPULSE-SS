@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Government dashboard · UniPulse{% endblock %}
+{% block page_class %}page--full{% endblock %}
+
+{% block purpose %}<p class="purpose">Government dashboard</p>{% endblock %}
+
+{% set _ICON = {
+  'Problems reported':'file-text', 'Districts they came from':'pin',
+  'Challenges raised':'users', 'Colleges taking part':'building', 'Industry involvement':'handshake',
+  'Project progress':'check-circle', 'Patents and IP filed':'file-text',
+  'Startups created':'spark', 'Community impact':'users' } %}
+{% set _VIEW = {
+  'Problems reported':'View by theme', 'Districts they came from':'View district details',
+  'Challenges raised':'View all challenges', 'Colleges taking part':'View all colleges',
+  'Industry involvement':'View industry offers', 'Project progress':'View all milestones',
+  'Patents and IP filed':'View details', 'Startups created':'View startups',
+  'Community impact':'View impact' } %}
+
+{% macro metric(m) %}
+<div class="gov-card{{ ' gov-card--awaiting' if m.figure.awaiting else '' }}">
+  <div class="gov-card__hd">
+    <span class="gov-card__ic">{{ icon(_ICON.get(m.label, 'chart')) }}</span>
+    <span class="label">{{ m.label }}</span>
+  </div>
+  <p class="gov-card__n">{{ m.figure.text }}{% if m.pct is defined and m.pct is not none %}<span class="gov-card__pct">{{ m.pct }}%</span>{% endif %}</p>
+  <p class="gov-card__reason">{{ m.reason }}</p>
+  {% if m.pct is defined and m.pct is not none %}
+  <div class="progress" style="margin:10px 0 4px"><span class="progress__fill" style="width:{{ m.pct }}%"></span></div>
+  {% endif %}
+  {% if m.rows %}
+  <ul class="gov-card__rows">
+    {% for name, value in m.rows %}
+    <li><span>{{ name }}</span><span class="gov-card__v">{{ value }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <a class="gov-card__view" href="{{ url_for('citizen.report_list') }}">{{ _VIEW.get(m.label, 'View details') }} {{ icon("arrow-right") }}</a>
+</div>
+{% endmacro %}
+
+{% block content %}
+<section class="ch-head">
+  <div class="ch-head__body">
+    <h1>Government <span class="g" style="color:var(--brand)">dashboard</span></h1>
+    {% if tab == 'signal' %}
+    <p class="lede">Every report the platform has accepted. Most are repairs for a local body to make; the ones that keep coming back are the ones worth a college's time — shown first.</p>
+    {% else %}
+    <p class="lede">What has been reported, who is working on it, and what has been delivered. The drill-down under each figure is by theme and by district.</p>
+    {% endif %}
+  </div>
+  <div class="ch-head__fig"><img src="{{ url_for('static', filename='img/gov-campus.png') }}" alt="" aria-hidden="true"></div>
+</section>
+
+<div class="chips">
+  <a class="chip" href="{{ url_for('government.dashboard', tab='analytics') }}" {{ 'aria-current=true' if tab == 'analytics' }}>{{ icon('chart') }} Analytics</a>
+  <a class="chip" href="{{ url_for('government.dashboard', tab='signal') }}" {{ 'aria-current=true' if tab != 'analytics' }}>{{ icon('layers') }} Signal pool</a>
+</div>
+
+{% if tab == 'signal' %}
+<h2 class="h2--dash">What keeps coming back</h2>
+<p class="small quiet">A problem reported again after a repair was marked done is the strongest sign it needs designing differently, not repairing again.</p>
+
+{% if not patterns %}
+<div class="empty"><div class="empty__icon">{{ icon("layers") }}</div><div class="empty__t">Nothing yet</div><p>No reports have gathered into a pattern.</p></div>
+{% endif %}
+
+<div class="metric-grid">
+{% for p in patterns %}
+<div class="derived{{ '' if p.verdict.promote else ' derived--awaiting' }}">
+  <span class="label">
+    {{ p.place.name if p.place else 'Place not given' }} · {{ p.domain }}
+    {% if p.recurred %} · <span class="badge badge--warn">a repair did not hold</span>{% endif %}
+  </span>
+  <p class="derived__figure">{{ p.count }} <span class="small quiet">report{{ '' if p.count == 1 else 's' }}</span></p>
+  <p class="derived__reason">
+    {% if p.raised %}Raised as a challenge for colleges to work on. {{ p.verdict.reason }}
+    {% elif p.verdict.promote %}Meets the bar to be raised as a challenge. {{ p.verdict.reason }}
+    {% else %}{{ p.next_step }}{% endif %}
+  </p>
+  <ul class="derivation">
+    {% for s in p.verdict.signals %}
+    <li>
+      <span class="derivation__name">{{ s.label }} <span class="small quiet">· {{ s.detail }}</span></span>
+      {% if s.fired %}<span class="derivation__value">yes</span>
+      {% else %}<span class="derivation__value derivation__value--none">no</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endfor %}
+</div>
+
+{% if unclaimed %}
+<h2 class="h2--dash">Waiting for a college</h2>
+<p class="small quiet">Raised more than {{ unclaimed_after }} days ago with no college entering a team. An officer can approach an institution directly.</p>
+{% for u in unclaimed %}
+<div class="card card--tint">
+  <span class="label">{{ u.place.name if u.place else 'Place not given' }} · {{ u.domain }}</span>
+  <p class="small">{{ u.challenge.statement|truncate(200) }}</p>
+  <p class="small quiet">Raised {{ u.age_days }} days ago.</p>
+</div>
+{% endfor %}
+{% endif %}
+
+<h2 class="h2--dash">Every report</h2>
+<p class="small quiet">The full pool, newest first. <a href="{{ url_for('citizen.report_list') }}">Open the map and complete list</a>.</p>
+<div class="rows">
+{% for r in recent %}
+<a class="row-card" href="{{ url_for('citizen.report_detail', report_id=r.id) }}">
+  <span class="thumb">{{ icon("file-text") }}</span>
+  <span class="row-card__body">
+    <span class="row-card__title">{{ r.raw_text|truncate(90) }}</span>
+    <span class="row-card__meta">
+      <span>{{ icon('pin') }} {{ places[r.region_id].name if r.region_id in places else 'Place not given' }}</span>
+      <span>{{ domains[r.domain_id] if r.domain_id in domains else 'Topic not decided' }}</span>
+      <span>{{ r.created_at.strftime('%d %b %Y') }}</span>
+    </span>
+  </span>
+</a>
+{% endfor %}
+</div>
+{% if has_more %}
+<a class="load-more" href="{{ url_for('government.dashboard', tab='signal', limit=next_limit) }}">{{ icon("chevron-right") }} Load more reports</a>
+{% endif %}
+
+{% else %}
+<h2 class="h2--dash">Where problems are coming from</h2>
+<div class="metric-grid">{% for m in reach %}{{ metric(m) }}{% endfor %}</div>
+
+<h2 class="h2--dash">Who is working on them</h2>
+<div class="metric-grid metric-grid--3">{% for m in participation %}{{ metric(m) }}{% endfor %}</div>
+
+<h2 class="h2--dash">What has been delivered</h2>
+<div class="metric-grid">{% for m in delivery %}{{ metric(m) }}{% endfor %}</div>
+
+<div class="data-note">{{ icon("shield") }} A figure reading <span class="mono">awaiting data</span> or <span class="mono">none recorded yet</span> has nothing behind it — that is stated rather than shown as a zero.</div>
+{% endif %}
+{% endblock %}

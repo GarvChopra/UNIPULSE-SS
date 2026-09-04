@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ proposal.title }} · UniPulse{% endblock %}
+{% block page_class %}page--wide{% endblock %}
+
+{% block purpose %}<p class="purpose">Project workspace</p>{% endblock %}
+
+{% block content %}
+<a class="backlink" href="{{ url_for('university.dashboard') }}">{{ icon("arrow-left") }} Back to projects</a>
+
+{% if dropped %}
+<p class="notice">&ldquo;{{ dropped }}&rdquo; was not attached — that kind of file is not accepted. The deliverable was still recorded without it.</p>
+{% endif %}
+
+<div class="pj-head">
+  <span class="pj-head__ic">{{ icon("building") }}</span>
+  <div class="pj-head__b">
+    <h1>{{ proposal.title }}
+      {% if project.selected_for_pilot_at %}<span class="badge badge--ok">{{ icon('award') }} selected for pilot</span>
+      {% elif project.status == 'completed' %}<span class="badge badge--ok">completed</span>
+      {% else %}<span class="badge badge--progress">&bull; In progress</span>{% endif %}
+    </h1>
+    <p class="pj-head__meta">{{ institution.name if institution else 'Unknown college' }}{% if mentor %} &nbsp;&bull;&nbsp; Mentored by {{ mentor.display_name }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="split" data-tabscope>
+  <div>
+    <div class="tabs" data-tabs="pj">
+      <button class="tab" data-tab="overview">{{ icon("file-text") }} Overview</button>
+      <button class="tab" data-tab="milestones">{{ icon("list") }} Milestones</button>
+      <button class="tab" data-tab="evidence">{{ icon("shield") }} Evidence &amp; IP</button>
+      <button class="tab" data-tab="activity">{{ icon("chart") }} Activity</button>
+      <button class="tab" data-tab="messages">{{ icon("message") }} Messages</button>
+    </div>
+
+    <div class="tabpanel" data-panel="overview">
+      <div class="outcome-card" style="background:var(--surface);border-color:var(--rule)">
+        <div class="outcome-card__b">
+          <div class="info-card__h"><span class="info-card__ic">{{ icon("file-text") }}</span><span class="label">Raised from</span></div>
+          <p class="small" style="white-space:normal;margin:0">{{ challenge.statement|truncate(240) }}</p>
+        </div>
+        <img class="outcome-card__fig" src="{{ url_for('static', filename='img/illus-clipboard.png') }}" alt="" aria-hidden="true">
+      </div>
+
+      <h3>Outcome</h3>
+      <div class="outcome-card {{ 'outcome-card--ok' if outcome and outcome.status == 'verified' }}">
+        <div class="outcome-card__b">
+          <span class="badge {{ 'badge--ok' if outcome and outcome.status == 'verified' else 'badge--warn' }}">
+            {% if outcome %}{{ outcome.status.replace('_',' ') }}{% else %}Awaiting data{% endif %}
+          </span>
+          {% if outcome and outcome.status == 'verified' %}
+          <dl class="facts" style="margin-top:10px">
+            {% if outcome.before_indicator %}<div><dt>Before</dt><dd style="font-family:var(--font)">{{ outcome.before_indicator }}</dd></div>{% endif %}
+            {% if outcome.after_indicator %}<div><dt>After</dt><dd style="font-family:var(--font)">{{ outcome.after_indicator }}</dd></div>{% endif %}
+          </dl>
+          {% else %}
+          <p class="small" style="margin:8px 0 0">No outcome has been verified yet. This stays &ldquo;awaiting data&rdquo; until real evidence arrives — a completed project with an unresolved outcome is correct, not a bug.</p>
+          {% endif %}
+        </div>
+        <img class="outcome-card__fig" src="{{ url_for('static', filename='img/illus-box.png') }}" alt="" aria-hidden="true">
+      </div>
+
+      {% if can_select_pilot %}
+      <div class="card card--tint">
+        <span class="label">Pilot selection</span>
+        <p class="small">You are the officer covering this project's district. Selection happens once.</p>
+        <form method="post" action="{{ url_for('shared.select_pilot', project_id=project.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">{{ icon("award") }} Select this project for pilot deployment</button>
+        </form>
+      </div>
+      {% elif project.selected_for_pilot_at %}
+      <div class="notice notice--ok">Selected for pilot deployment on {{ project.selected_for_pilot_at.strftime('%d %B %Y') }}.</div>
+      {% endif %}
+
+      {% if open_offers %}
+      <h3>Industry offers waiting on you</h3>
+      <p class="small quiet">Nothing binds until you accept.</p>
+      {% for offer in open_offers %}
+      <div class="card card--tint">
+        <p class="small">{{ offer.what_offered }}</p>
+        <form method="post" action="{{ url_for('shared.accept_offer', project_id=project.id, offer_id=offer.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--success btn--sm" type="submit">{{ icon("check") }} Accept this offer</button>
+        </form>
+      </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+
+    <div class="tabpanel" data-panel="milestones">
+      <ul class="timeline">
+        {% for m in milestones %}
+        <li class="timeline__item {{ 'timeline__item--done' if m.status == 'done' else ('timeline__item--active' if m.status == 'in_progress' else '') }}">
+          <span class="timeline__dot">{{ icon('check') if m.status == 'done' else icon('circle') }}</span>
+          <span class="timeline__t">{{ m.title }}</span>
+          <span class="timeline__d">
+            {% if m.due_date %}due {{ m.due_date.strftime('%d %b %Y') }} · {% endif %}
+            {% if can_manage %}
+            <form class="inline" method="post" action="{{ url_for('shared.set_milestone_status', project_id=project.id, milestone_id=m.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="status" onchange="this.form.submit()" style="display:inline-block;width:auto;padding:3px 26px 3px 8px;font-size:12px">
+                {% for s in milestone_statuses %}<option value="{{ s }}" {{ 'selected' if s == m.status }}>{{ s.replace('_',' ') }}</option>{% endfor %}
+              </select>
+            </form>
+            {% else %}{{ m.status.replace('_',' ') }}{% endif %}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="tabpanel" data-panel="evidence">
+      <h3>Deliverables</h3>
+      {% if not deliverables %}<p class="small quiet">Nothing uploaded yet.</p>
+      {% else %}
+      <dl class="facts">
+        {% for d in deliverables %}
+        <div><dt>{{ d.title }}</dt><dd>{{ d.kind.replace('_',' ') }}{% if d.path %} · <a href="{{ url_for('static', filename=d.path) }}">open</a>{% endif %}</dd></div>
+        {% endfor %}
+      </dl>
+      {% endif %}
+      {% if can_manage %}
+      <form class="form" method="post" action="{{ url_for('shared.add_deliverable', project_id=project.id) }}" enctype="multipart/form-data" style="max-width:none">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="two-up">
+          <div class="field"><label for="d-title">Title</label><input id="d-title" name="title" type="text" maxlength="300" required></div>
+          <div class="field"><label for="d-kind">Kind</label><select id="d-kind" name="kind">{% for k in deliverable_kinds %}<option value="{{ k }}">{{ k.replace('_',' ') }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="field"><label for="d-file">File (optional)</label><input id="d-file" name="file" type="file"></div>
+        <button class="btn btn--ghost btn--sm" type="submit">{{ icon("plus") }} Add deliverable</button>
+      </form>
+      {% endif %}
+
+      <h3>IP declarations</h3>
+      <p class="small quiet">Recorded, never adjudicated — this is not a claim of ownership.</p>
+      {% if not ip_declarations %}<p class="small quiet">None declared yet.</p>
+      {% else %}<dl class="facts">{% for ip in ip_declarations %}<div><dt>{{ ip.title }}</dt><dd>{{ ip.kind }} · {{ ip.status }}</dd></div>{% endfor %}</dl>{% endif %}
+      {% if can_manage %}
+      <form class="form" method="post" action="{{ url_for('shared.add_ip', project_id=project.id) }}" style="max-width:none">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="two-up">
+          <div class="field"><label for="ip-title">Title</label><input id="ip-title" name="title" type="text" maxlength="300" required></div>
+          <div class="field"><label for="ip-kind">Kind</label><select id="ip-kind" name="kind">{% for k in ip_kinds %}<option value="{{ k }}">{{ k.replace('_',' ') }}</option>{% endfor %}</select></div>
+        </div>
+        <button class="btn btn--ghost btn--sm" type="submit">{{ icon("plus") }} Declare</button>
+      </form>
+      {% endif %}
+
+      <h3>Startups created</h3>
+      {% if not startups %}<p class="small quiet">None recorded yet.</p>
+      {% else %}<dl class="facts">{% for s in startups %}<div><dt>{{ s.name }}</dt><dd>{% if s.registered_on %}registered {{ s.registered_on.strftime('%b %Y') }}{% else %}&nbsp;{% endif %}</dd></div>{% endfor %}</dl>{% endif %}
+      {% if can_manage %}
+      <form class="form" method="post" action="{{ url_for('shared.add_startup', project_id=project.id) }}" style="max-width:none">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="startup-name">Name</label><input id="startup-name" name="name" type="text" maxlength="300" required></div>
+        <button class="btn btn--ghost btn--sm" type="submit">{{ icon("plus") }} Record startup</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="tabpanel" data-panel="activity">
+      {% if not events %}<p class="small quiet">Nothing logged yet.</p>
+      {% else %}
+      <ul class="timeline">
+        {% for e in events %}
+        <li class="timeline__item timeline__item--done">
+          <span class="timeline__dot">{{ icon("check") }}</span>
+          <span class="timeline__t">{{ e.verb.replace('_',' ')|capitalize }}</span>
+          <span class="timeline__d">{{ e.created_at.strftime('%d %b %Y, %H:%M') }} UTC</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+
+    <div class="tabpanel" data-panel="messages">
+      {% if not messages %}<p class="small quiet">No messages yet.</p>
+      {% else %}
+      {% for row in messages %}
+      <div class="card">
+        <span class="label">{{ row.author }} · {{ row.message.created_at.strftime('%d %b %Y') }}</span>
+        <p class="small" style="margin:6px 0 0">{{ row.message.body }}</p>
+      </div>
+      {% endfor %}
+      {% endif %}
+      <form class="form" method="post" action="{{ url_for('shared.post_message', project_id=project.id) }}" style="max-width:none">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="body">Send a message</label><textarea id="body" name="body" rows="3" required></textarea></div>
+        <button class="btn btn--ghost btn--sm" type="submit">{{ icon("message") }} Send</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="split__aside">
+    <div class="rail-scene">
+      <img src="{{ url_for('static', filename='img/challenge-campus.png') }}" alt="" aria-hidden="true">
+    </div>
+    <div class="rail-card">
+      <h3 class="rail-card__h3">{{ icon("users") }} Team</h3>
+      {% if mentor %}
+      <div class="member" style="border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:12px">
+        <span class="avatar avatar--sm">{{ mentor.display_name[:1]|upper }}</span>
+        <span><span class="member__name">{{ mentor.display_name }}</span>
+          <span class="member__role" style="display:block">Faculty mentor</span></span>
+      </div>
+      {% endif %}
+      <p class="small quiet" style="margin:0 0 10px">Full team and disciplines are on the challenge page.</p>
+      <a class="btn btn--ghost btn--sm btn--block" href="{{ url_for('university.detail', challenge_id=challenge.id) }}">{{ icon("target") }} Open the challenge</a>
+    </div>
+    <div class="rail-illus rail-illus--tint">
+      <span class="rail-illus__script">Real learning, real impact</span>
+      <p>A proposal that never gets built is still a completed learning outcome — under Smart Education, that is not waste. Every team's learning ledger is generated, selected for a pilot or not.</p>
+      <img class="rail-illus__img" style="width:60%;margin:12px 0 0 auto" src="{{ url_for('static', filename='img/quote-leaf.png') }}" alt="" aria-hidden="true">
+    </div>
+  </div>
+</div>
+{% endblock %}
