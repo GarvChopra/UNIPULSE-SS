@@ -82,6 +82,19 @@
         <a class="app-nav__link app-nav__link--strong" href="{{ url_for('shared.index') }}#how">How it works</a>
       </nav>
       <div class="app-cluster">
+        <!-- DEMO ONLY — remove this <details> block before submission. -->
+        <details class="demo-switch">
+          <summary class="demo-switch__btn" aria-label="Demo quick sign-in">&#8943;</summary>
+          <div class="demo-switch__menu">
+            <span class="demo-switch__label">Demo quick sign-in</span>
+            <a href="{{ url_for('shared.sign_in_page', demo='citizen') }}">Citizen</a>
+            <a href="{{ url_for('shared.sign_in_page', demo='student') }}">Student</a>
+            <a href="{{ url_for('shared.sign_in_page', demo='faculty') }}">Faculty</a>
+            <a href="{{ url_for('shared.sign_in_page', demo='admin') }}">University Admin</a>
+            <a href="{{ url_for('shared.sign_in_page', demo='industry') }}">Industry</a>
+            <a href="{{ url_for('shared.sign_in_page', demo='officer') }}">Officer</a>
+          </div>
+        </details>
         <a class="header-signin" href="{{ url_for('shared.sign_in_page') }}">Sign in</a>
         <a class="btn" href="{{ url_for('shared.register') }}">Get started {{ icon("arrow-right") }}</a>
       </div>

@@ -216,11 +216,32 @@ def _greeting() -> str:
 
 # ── Screen 1 ─────────────────────────────────────────────────────────────────
 
+# DEMO ONLY — remove this dict and the `demo` handling below before submission.
+# Fills the sign-in form from the header's quick-switch menu so every role can
+# be shown in one click during the live demo. No security surface: it only
+# ever pre-fills the form fields with the same seeded @demo.local passwords
+# already published in this repo's own README/CLAUDE.md.
+_DEMO_LOGINS = {
+    "citizen": "citizen@demo.local",
+    "student": "student1.i1@demo.local",
+    "faculty": "faculty.i1@demo.local",
+    "admin": "university_admin.i1@demo.local",
+    "industry": "partner.p3@demo.local",
+    "officer": "government_officer@demo.local",
+}
+_DEMO_PASSWORD = "unipulse-demo-2026"
+
+
 @bp.route("/sign-in", methods=["GET", "POST"])
 def sign_in_page():
     """All six login types sign in here. Only citizens can self-register."""
     if request.method == "GET":
-        return render_template("sign_in.html")
+        demo = _DEMO_LOGINS.get(request.args.get("demo"))
+        return render_template(
+            "sign_in.html",
+            email=demo,
+            demo_password=_DEMO_PASSWORD if demo else None,
+        )
 
     email = (request.form.get("email") or "").strip().lower()
     password = request.form.get("password") or ""

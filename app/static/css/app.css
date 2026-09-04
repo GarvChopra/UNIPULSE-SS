@@ -1288,6 +1288,24 @@ a.row-card:hover{ box-shadow:var(--shadow); border-color:var(--accent-soft); tex
 .page--fill .rail-illus--uni .rail-illus__img{ margin-top:auto }
 @media (max-width:900px){ .page--fill{ display:block } .page--fill .rail-illus--uni{ display:block } }
 
+/* ── DEMO ONLY — quick sign-in switcher. Remove with base.html's block. ── */
+.demo-switch{ position:relative }
+.demo-switch__btn{
+  display:grid; place-items:center; width:36px; height:36px; border-radius:var(--r-pill);
+  border:1px solid var(--rule); background:var(--surface); color:var(--ink-quiet);
+  font-size:18px; line-height:1; cursor:pointer; list-style:none;
+}
+.demo-switch__btn::-webkit-details-marker{ display:none }
+.demo-switch__btn:hover{ background:var(--ground-2); color:var(--navy) }
+.demo-switch__menu{
+  position:absolute; right:0; top:calc(100% + 8px); z-index:50; min-width:200px;
+  background:var(--surface); border:1px solid var(--rule); border-radius:12px;
+  box-shadow:var(--shadow); padding:8px; display:flex; flex-direction:column; gap:2px;
+}
+.demo-switch__label{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-quiet); padding:6px 10px 4px }
+.demo-switch__menu a{ padding:9px 10px; border-radius:8px; font-size:13.5px; font-weight:600; color:var(--navy) }
+.demo-switch__menu a:hover{ background:var(--brand-soft); color:var(--brand-ink); text-decoration:none }
+
 /* ── Government dashboard cards ─────────────────────────────────────── */
 .gov-card{
   background:var(--surface); border:1px solid var(--rule); border-radius:16px;
